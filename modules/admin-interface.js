@@ -1,5 +1,11 @@
 /* CSDA Admin navigation, catalogue, work queue, policies, and configuration views. */
 var guidelineSupplementOpen=false;
+/* Sidebar groups collapse so the 27 admin destinations stay scannable. The group
+   holding the current page is open by default; anything the operator opens or
+   closes by hand is remembered for the session. */
+var adminNavOpen={};
+function adminNavGroupOpen(name,active){return Object.prototype.hasOwnProperty.call(adminNavOpen,name)?adminNavOpen[name]:!!active;}
+document.addEventListener('click',function(e){var h=e.target.closest('[data-admingroup]');if(!h)return;var box=h.closest('.admingroup'),open=box.getAttribute('data-open')==='1';adminNavOpen[h.getAttribute('data-admingroup')]=!open;box.setAttribute('data-open',open?'0':'1');h.setAttribute('aria-expanded',open?'false':'true');});
 function renderAdmin(){
   stashAdminIO();
   if (pendingDel !== null && aTab !== 'recs') pendingDel = null;
@@ -8,7 +14,21 @@ function renderAdmin(){
   if(recoveryReveal){
     b.innerHTML='<div class="pwwrap" style="max-width:620px"><div class="lockicon">&#128273;</div><div style="font-size:17px;font-weight:750;margin-bottom:8px">Store the offline recovery key now</div><div class="alert"><div class="ai">&#9888;</div><div class="at"><b>This key is shown once.</b><br>Anyone holding it can reset the local Administrator password. Store it in CSDA’s approved offline credential record, separate from app backups.</div></div><div class="okbox" id="recoveryKeyValue" style="font:700 16px/1.5 monospace;word-break:break-all;text-align:center">'+esc(recoveryReveal)+'</div><div style="display:flex;gap:8px;flex-wrap:wrap;margin:12px 0"><button class="btn" id="copyRecovery">Copy key</button><button class="btn" id="printRecovery">Print key</button></div><label class="ck" id="recoveryStored"><input type="checkbox" id="recoveryStoredInput"><div class="cbox">&#10003;</div><div class="ckt">I confirm CSDA stored this key securely offline.</div></label><div id="pwerr" style="color:var(--rd);font-size:12px;font-weight:650;min-height:18px;margin-top:8px"></div><button class="btn pri blk" id="finishRecovery">Continue to Admin</button></div>';
     document.getElementById('copyRecovery').onclick=function(){navigator.clipboard&&navigator.clipboard.writeText(recoveryReveal).then(function(){toast('Recovery key copied');});};
-    document.getElementById('printRecovery').onclick=function(){var w=window.open('','_blank');if(w){w.document.write('<title>CSDA Recovery Key</title><body style="font-family:Arial;padding:50px"><h1>CSDA Administrator Recovery Key</h1><p>Store securely offline. Anyone holding this key can reset the local Administrator password.</p><pre style="font-size:20px;border:2px solid #222;padding:20px">'+esc(recoveryReveal)+'</pre><p>Generated '+new Date().toLocaleString()+'</p></body>');w.document.close();w.print();}};
+    document.getElementById('printRecovery').onclick=function(){
+      /* Composed with DOM APIs rather than document.write, and printed from the
+         window that owns it so the key is never left in a stray document. */
+      var w=window.open('','_blank');if(!w)return;
+      var d=w.document,wrap=d.createElement('div');
+      d.title='CSDA Recovery Key';
+      wrap.style.cssText='font-family:Arial,sans-serif;padding:50px';
+      var h1=d.createElement('h1');h1.textContent='CSDA Administrator Recovery Key';
+      var p1=d.createElement('p');p1.textContent='Store securely offline. Anyone holding this key can reset the local Administrator password.';
+      var pre=d.createElement('pre');pre.style.cssText='font-size:20px;border:2px solid #222;padding:20px';pre.textContent=recoveryReveal;
+      var p2=d.createElement('p');p2.textContent='Generated '+new Date().toLocaleString();
+      wrap.appendChild(h1);wrap.appendChild(p1);wrap.appendChild(pre);wrap.appendChild(p2);
+      d.body.appendChild(wrap);
+      try{w.focus();w.print();}catch(e){}
+    };
     document.getElementById('finishRecovery').onclick=function(){if(!document.getElementById('recoveryStoredInput').checked){document.getElementById('pwerr').textContent='Confirm that the recovery key was stored securely before continuing.';return;}recoveryReveal='';authed=true;renderAdmin();};return;
   }
   if (!authed) {
@@ -26,7 +46,7 @@ function renderAdmin(){
   }
   var nrec=(DB.records||[]).length;
   var groups=[['Daily Work',[['dashboard','Today / Work Queue'],['verify','Verify Payments'],['audits','Completion Audit'],['notifications','Follow-ups'],['tesdafollowup','TESDA Reservations'],['academic','Academic Command Center'],['profiles','Learner Profiles'],['recs','Enrollments'],['monitor','Class Monitor']]],['Catalogue',[['courses','Courses'],['curriculum','Curriculum Readiness'],['cats','Categories'],['trainers','Trainers'],['promos','Promotions'],['plans','Payment Plans']]],['Operations',[['fac','Facility'],['hols','Holidays'],['capacity','Capacity & Conflicts'],['realignments','Enrollment Realignment'],['automation','Automation & Payroll']]],['Governance',[['analytics','Reports & Analytics'],['executive','Executive Intelligence'],['documents','Document Center'],['signatories','Signatories'],['guide','General Guidelines'],['policy','Policies'],['data','Backup & Restore']]]];
-  var side='<aside class="adminside" aria-label="Administrator navigation">'+groups.map(function(g){return '<div class="admingroup"><div class="admingroupt">'+g[0]+'</div>'+g[1].map(function(t){var label=t[1];if(t[0]==='verify'&&pendingPayCount())label+=' ('+pendingPayCount()+')';if(t[0]==='recs'&&nrec)label+=' ('+nrec+')';return '<button data-tab="'+t[0]+'" class="'+(aTab===t[0]?'on':'')+'" aria-current="'+(aTab===t[0]?'page':'false')+'">'+label+'</button>';}).join('')+'</div>';}).join('')+'</aside>';
+  var side='<aside class="adminside" aria-label="Administrator navigation">'+groups.map(function(g,gi){var ids=g[1].map(function(t){return t[0];}),active=ids.indexOf(aTab)>-1,open=adminNavGroupOpen(g[0],active),gid='adminnav'+gi;var items=g[1].map(function(t){var label=t[1];if(t[0]==='verify'&&pendingPayCount())label+=' ('+pendingPayCount()+')';if(t[0]==='recs'&&nrec)label+=' ('+nrec+')';return '<button data-tab="'+t[0]+'" class="'+(aTab===t[0]?'on':'')+'" aria-current="'+(aTab===t[0]?'page':'false')+'">'+label+'</button>';}).join('');return '<div class="admingroup" data-open="'+(open?'1':'0')+'">'+'<button type="button" class="admingroupt" data-admingroup="'+esc(g[0])+'" aria-expanded="'+(open?'true':'false')+'" aria-controls="'+gid+'">'+'<span>'+esc(g[0])+'</span><span class="admingroupn">'+g[1].length+'</span><span class="admingroupx" aria-hidden="true"></span></button>'+'<div class="admingroupb" id="'+gid+'" role="group" aria-label="'+esc(g[0])+'">'+items+'</div></div>';}).join('')+'</aside>';
   var h='<div class="adminshell">'+side+'<section class="admincontent"><div id="a-tab-panel">'+
     (typeof ADMIN_CREDENTIALS_DISABLED!=='undefined'&&ADMIN_CREDENTIALS_DISABLED?'<div class="alert" style="margin-top:0"><div class="ai">&#9888;</div><div class="at"><b>Temporary development mode: Administrator credentials are disabled.</b><br>Re-enable credential enforcement before deployment.</div></div>':'');
   if(aTab==='dashboard')h+=premiumDailyBriefing()+adminWorkQueue();
@@ -65,31 +85,8 @@ function renderAdmin(){
   if(aTab==='notifications'){var ns=document.getElementById('notificationState');if(ns)ns.value=notificationFilters.state;}
   if(aTab==='realignments'){var rs=document.getElementById('realignmentState');if(rs)rs.value=realignmentFilters.state;}
   if (aTab === 'courses' && editId !== null) {
-    initCourseArtEditor();
     var ceb=b.querySelector('.courseeditorbody');if(ceb)ceb.scrollTop=courseEditorScroll;
   }
-}
-
-function courseArtEditorHTML(it){
-  return '<div class="course-dynamic"><div><div class="ms"><div class="msh">Course artwork &middot; square cover</div>' +
-    '<div class="note" style="margin-top:0;font-size:12px">Every course starts with its own generated abstract tile. Upload a JPG, PNG, or WebP at any file size to replace that tile, then drag and zoom to frame the square card. The original remains at full quality and the editor saves a lossless square framing.</div>' +
-    '<div class="arteditor"><div class="artstage" id="artStage">' +
-      '<canvas id="artCanvas" width="1000" height="1000" aria-label="Square course artwork editor"></canvas>' +
-      '<div class="artempty" id="artEmpty">Choose an image to begin<br>JPG, PNG, or WebP</div></div>' +
-    '<div class="arttools"><label class="btn" style="cursor:pointer">Choose artwork' +
-      '<input type="file" id="artFile" accept="image/jpeg,image/png,image/webp" style="display:none"></label>' +
-      '<div class="field"><label class="flab" for="artZoom">Zoom</label>' +
-        '<input id="artZoom" type="range" min="1" max="3" step="0.01" value="1" style="width:100%"></div>' +
-      '<div class="artmove"><span></span><button class="btn" data-art="up" aria-label="Move artwork up">&#8593;</button><span></span>' +
-        '<button class="btn" data-art="left" aria-label="Move artwork left">&#8592;</button>' +
-        '<button class="btn" data-art="down" aria-label="Move artwork down">&#8595;</button>' +
-        '<button class="btn" data-art="right" aria-label="Move artwork right">&#8594;</button></div>' +
-      '<button class="btn" data-art="rotate-left">Rotate left 90°</button>' +
-      '<button class="btn" data-art="rotate-right">Rotate right 90°</button>' +
-      '<button class="btn" data-art="reset">Reset framing</button>' +
-      '<button class="btn pri" data-art="apply">Apply artwork</button>' +
-      (it.art ? '<button class="btn dgr" data-art="remove">Remove artwork</button>' : '') +
-    '</div></div></div></div></div>';
 }
 
 function analyticsRecordDate(r){return ((r.sched||{}).start||r.createdAt||r.savedAt||r.at||'').slice(0,10);}
@@ -130,6 +127,7 @@ function adminAnalytics(){
   var t=d.tesda,tesdaRoster=t.rows.map(function(x){var r=x.record,cs=x.courseIds.map(function(id){var it=itemById(id);return it?it.n:id;}).join(' · '),path=r.tesdaPathway==='scholarship'?'Scholarship':r.tesdaPathway==='pooling'?'Pooling':'Standard Paid';return '<tr><td>'+esc(analyticsRecordDate(r)||'—')+'</td><td>'+esc(r.ref||'—')+'</td><td>'+esc((r.student||{}).name||'Unnamed')+'</td><td>'+esc(cs)+'</td><td>'+esc(path)+'</td><td>'+esc((r.trainer||{}).name||'Unassigned')+'</td><td>'+esc(x.outcome)+'</td><td>'+esc(x.assessment)+'</td></tr>';}).join('')||'<tr><td colspan="8">No TESDA enrollments in this period.</td></tr>';
   var tesdaHTML='<section class="ms tesda-analytics" id="tesdaAnalytics"><div class="msh">TESDA Outcomes · Core Analytics</div><div class="note" style="margin-top:0">Dedicated reporting for Illustration NC II, Animation NC II, 2D Animation NC III, Visual Graphic Design NC III, and Data Analytics Level III.</div><div class="analytics-kpis"><div class="analytics-kpi"><strong>'+t.enrollees+'</strong><span>TESDA enrollees</span></div><div class="analytics-kpi"><strong>'+t.active+'</strong><span>Active</span></div><div class="analytics-kpi"><strong>'+t.graduates+'</strong><span>Graduates / finishers</span></div><div class="analytics-kpi"><strong>'+t.competent+'</strong><span>Competent</span></div><div class="analytics-kpi"><strong>'+t.notYetCompetent+'</strong><span>Not yet competent</span></div><div class="analytics-kpi"><strong>'+t.pending+'</strong><span>Assessment pending</span></div><div class="analytics-kpi"><strong>'+t.dropped+'</strong><span>Dropped</span></div><div class="analytics-kpi"><strong>'+t.cancelled+'</strong><span>Cancelled</span></div><div class="analytics-kpi"><strong>'+t.completionRate+'%</strong><span>Completion rate</span></div><div class="analytics-kpi"><strong>'+t.competencyRate+'%</strong><span>Competency rate</span></div></div><div class="analytics-grid"><section class="analytics-panel"><div class="msh">TESDA enrollment by course</div>'+analyticsBars(t.courses,10)+'</section><section class="analytics-panel"><div class="msh">TESDA outcomes</div>'+analyticsBars([{name:'Active',value:t.active},{name:'Graduates',value:t.graduates},{name:'Competent',value:t.competent},{name:'Not Yet Competent',value:t.notYetCompetent},{name:'Assessment Pending',value:t.pending},{name:'Dropped',value:t.dropped},{name:'Cancelled',value:t.cancelled}],7)+'</section></div><div style="display:flex;gap:8px;flex-wrap:wrap;margin:14px 0"><button class="btn" data-analytics="tesda-csv">Export TESDA CSV</button><button class="btn" data-analytics="tesda-print">Print TESDA / Save PDF</button></div><div class="analytics-scroll"><table class="analytics-table"><thead><tr><th>Date</th><th>Reference</th><th>Learner</th><th>TESDA course</th><th>Pathway</th><th>Trainer</th><th>Enrollment outcome</th><th>Assessment</th></tr></thead><tbody>'+tesdaRoster+'</tbody></table></div></section>';
   return '<div class="note" style="margin-top:0"><b>Management reporting period: '+esc(label)+'</b><br>Figures are calculated locally from saved enrollment and class records. Archived records remain included unless outside the selected timeline.</div>'+
+    '<div class="ms"><div class="msh">Five-student finance simulation</div><div class="note" style="margin-top:0">Reusable fictional records exercise foundational, HERO, and weekend enrollment; adult and minor onboarding; multiple courses and trainers; payment verification; dropping; overpayment; refund controls; completion; and certification.</div><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px"><a class="btn pri" href="demo/finance-personnel-simulation-report.html" target="_blank" rel="noopener">Open simulation and demo loader</a><a class="btn" href="demo/finance-personnel-simulation-report.pdf" download>Download finance PDF</a><a class="btn" href="demo/finance-reconciliation.csv" download>Download reconciliation CSV</a></div></div>'+
     '<div class="ms"><div class="msh">Report timeline</div><div class="frow f3"><div class="field"><label class="flab">Quick period</label><select class="finp" id="analyticsPreset"><option value="all">All time</option><option value="month">Month to date</option><option value="quarter">Current quarter</option><option value="year">Calendar year</option><option value="fiscal">Fiscal year</option><option value="custom">Custom dates</option></select></div><div class="field"><label class="flab">From</label><input class="finp" type="date" id="analyticsFrom" value="'+esc(analyticsFilters.from)+'"></div><div class="field"><label class="flab">To</label><input class="finp" type="date" id="analyticsTo" value="'+esc(analyticsFilters.to)+'"></div><div class="field"><label class="flab">Fiscal year starts</label><select class="finp" id="analyticsFiscal">'+[1,4,7,10].map(function(m){return '<option value="'+m+'"'+(analyticsFilters.fiscalStart===m?' selected':'')+'>'+['January','April','July','October'][[1,4,7,10].indexOf(m)]+'</option>';}).join('')+'</select></div></div><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn pri" data-analytics="apply">Apply timeline</button><button class="btn" data-analytics="csv">Export management CSV</button><button class="btn" data-analytics="print">Print / Save PDF</button></div></div>'+
     '<div class="analytics-kpis"><div class="analytics-kpi"><strong>'+total+'</strong><span>Total enrolled</span></div><div class="analytics-kpi"><strong>'+s.active+'</strong><span>Active</span></div><div class="analytics-kpi"><strong>'+s.finishers+'</strong><span>Course finishers</span></div><div class="analytics-kpi"><strong>'+s.dropped+'</strong><span>Dropped</span></div><div class="analytics-kpi"><strong>'+s.cancelled+'</strong><span>Cancelled</span></div></div>'+tesdaHTML+
     '<div class="analytics-grid"><section class="analytics-panel"><div class="msh">Enrollment outcomes</div>'+analyticsBars([{name:'Active',value:s.active},{name:'Finishers',value:s.finishers},{name:'Dropped',value:s.dropped},{name:'Cancelled',value:s.cancelled}],4)+'</section><section class="analytics-panel"><div class="msh">Top courses enrolled</div>'+analyticsBars(d.courses,10)+'</section><section class="analytics-panel"><div class="msh">Enrollment trend by month</div>'+analyticsBars(d.months,24)+'</section><section class="analytics-panel analytics-scroll"><div class="msh">Performance by trainer</div><table class="analytics-table"><thead><tr><th>Trainer</th><th>Enrolled</th><th>Active</th><th>Finished</th><th>Dropped</th><th>Cancelled</th></tr></thead><tbody>'+trainerRows+'</tbody></table></section></div>'+
@@ -140,19 +138,59 @@ function exportTesdaCSV(){var d=analyticsData(),lines=[['Date','Reference','Lear
 function printTesdaReport(){var n=document.getElementById('tesdaAnalytics');if(!n)return;document.getElementById('printarea').innerHTML='<div class="prev"><h1>CSDA TESDA Outcomes Report</h1><p>'+esc((analyticsFilters.from||'All dates')+' to '+(analyticsFilters.to||'Today'))+'</p>'+n.outerHTML+'<p style="margin-top:24px">Generated '+new Date().toLocaleString()+'</p>'+reportSignaturesHTML()+'</div>';printDoc('CSDA_TESDA_OUTCOMES_'+today());}
 function printAnalyticsReport(){var n=document.getElementById('a-tab-panel');if(!n)return;var tesda=n.querySelector('#tesdaAnalytics'),general=Array.prototype.map.call(n.querySelectorAll(':scope > .analytics-grid > .analytics-panel,.ms.analytics-scroll'),function(x){return x.outerHTML;}).join('');document.getElementById('printarea').innerHTML='<div class="prev"><h1>CSDA Management Analytics Report</h1><p>'+esc((analyticsFilters.from||'All dates')+' to '+(analyticsFilters.to||'Today'))+'</p>'+n.querySelector('.analytics-kpis').outerHTML+(tesda?tesda.outerHTML:'')+general+'<p style="margin-top:24px">Generated '+new Date().toLocaleString()+'</p>'+reportSignaturesHTML()+'</div>';printDoc('CSDA_MANAGEMENT_REPORT_'+today());}
 
+/* Holds the last uploaded submission between renders so the registrar can read the
+   warnings before committing. Cleared once published or dismissed. */
+var courseIntakeReview = null;
+function courseIntakeReviewHTML(){
+  if (!courseIntakeReview) return '';
+  var r = courseIntakeReview, c = r.course;
+  var rows = [['Course', c.n], ['Category', (catById(c.c)||{}).name || ''],
+    ['Tuition', c.price == null ? 'not given' : money(c.price)],
+    ['Hours', (c.hrs||'?') + ' over ' + (c.sess||'?') + ' sessions of ' + (c.dur||'?') + 'h'],
+    ['Trainer', r.parsed.trainer || 'not given'],
+    ['Modules', c.modules.length + ' module' + (c.modules.length===1?'':'s') + ', ' +
+       c.modules.reduce(function(a,m){ return a + m.lessons.length; },0) + ' lessons']];
+  var h = '<div class="' + (r.blockers.length ? 'alert' : 'okbox') + '" style="margin-top:12px">' +
+    (r.blockers.length ? '<div class="ai">&#9888;</div><div class="at">' : '') +
+    '<b>' + esc(r.fileName || 'Submission') + '</b><br>' +
+    (r.blockers.length ? 'This form cannot be published yet.' : 'Ready to publish. The course will be added hidden.') +
+    (r.blockers.length ? '</div>' : '') + '</div>';
+  h += '<div style="margin-top:10px">' + rows.map(function(x){
+    return '<div class="bsum"><span class="sc">' + esc(x[0]) + '</span><span>' + esc(String(x[1])) + '</span></div>';
+  }).join('') + '</div>';
+  if (r.blockers.length) h += '<div class="note" style="font-size:12px"><b>Fix before publishing</b><ul style="margin:6px 0 0 16px">' +
+    r.blockers.map(function(b){ return '<li>' + esc(b) + '</li>'; }).join('') + '</ul></div>';
+  if (r.warnings.length) h += '<div class="note" style="font-size:12px"><b>Worth checking</b><ul style="margin:6px 0 0 16px">' +
+    r.warnings.map(function(b){ return '<li>' + esc(b) + '</li>'; }).join('') + '</ul></div>';
+  h += '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:11px">' +
+    (r.blockers.length ? '' : '<button class="btn pri" data-act="intake-publish">Publish as a hidden course</button>') +
+    '<button class="btn" data-act="intake-discard">Discard this submission</button></div>';
+  return h;
+}
 function adminWorkQueue(){
   var recs=DB.records||[],now=Date.now(),cfg=DB.cfg.reminders||(DB.cfg.reminders={paymentDays:3,auditDays:2,refundDays:2,backupDays:7}),pending=pendingPayCount(),audits=recs.filter(function(r){return lifecycleOf(r).state===TIMELINE_DONE&&!(r.certification&&r.certification.finalized)&&!r.archivedAt;}),refunds=recs.filter(function(r){var credit=Math.max(0,approvedPaymentsTotal(r)-(+(r.totals||{}).net||0)),f=(r.certification||{}).financial||{};return credit>.005&&!f.refundConfirmed&&!r.archivedAt;}),invalid=recs.filter(function(r){return (r.completionAuditChanges||[]).some(function(x){return /invalidated/i.test(x.note||'');})&&!(r.certification&&r.certification.finalized)&&!r.archivedAt;}),soon=recs.filter(function(r){var d=new Date(((r.sched||{}).start||'')+'T00:00:00').getTime();return isFinite(d)&&d>=now&&d<=now+7*86400000&&!r.archivedAt;}),backup=backupStatus();
   var reminders=[];recs.forEach(function(r){if(r.archivedAt)return;(r.payments||[]).forEach(function(p){var d=new Date((p.date||p.at||'')+'T00:00:00').getTime();if((p.status||'Pending')==='Pending'&&isFinite(d)&&(now-d)/86400000>=cfg.paymentDays)reminders.push({ref:r.ref,type:'Payment verification overdue'});});var end=new Date(((r.sched||{}).end||(r.sched||{}).start||'')+'T23:59:00').getTime();if(lifecycleOf(r).state===TIMELINE_DONE&&!(r.certification&&r.certification.finalized)&&isFinite(end)&&(now-end)/86400000>=cfg.auditDays)reminders.push({ref:r.ref,type:'Completion Audit overdue'});var credit=Math.max(0,approvedPaymentsTotal(r)-(+(r.totals||{}).net||0)),f=(r.certification||{}).financial||{};if(credit>.005&&!f.refundConfirmed&&isFinite(end)&&(now-end)/86400000>=cfg.refundDays)reminders.push({ref:r.ref,type:'Refund evidence overdue'});if((r.completionAuditChanges||[]).some(function(x){return /invalidated/i.test(x.note||'');})&&!(r.certification&&r.certification.finalized))reminders.push({ref:r.ref,type:'Clearance invalidated after edit'});});if(backup.ageDays==null||backup.ageDays>=cfg.backupDays||backup.changes>=10)reminders.push({ref:'Application',type:'Protected backup due'});
-  function card(n,title,desc,action,label){return '<article class="workcard"><div class="worknum">'+n+'</div><b>'+title+'</b><div class="sc" style="margin-top:4px">'+desc+'</div><button class="btn sm '+(n?'pri':'')+'" data-work="'+action+'">'+label+'</button></article>';}
+  function card(n,title,desc,action,label){title=esc(title);desc=esc(desc);label=esc(label);return '<article class="workcard"><div class="worknum">'+n+'</div><b>'+title+'</b><div class="sc" style="margin-top:4px">'+desc+'</div><button class="btn sm '+(n?'pri':'')+'" data-work="'+action+'">'+label+'</button></article>';}
   var filtered=recs.filter(function(r){if(!workFilters.showArchived&&r.archivedAt)return false;var txt=[r.ref,(r.student||{}).name,(r.trainer||{}).name,(r.courses||[]).map(function(id){var x=itemById(id);return x?x.n:id;}).join(' ')].join(' ').toLowerCase();if(workFilters.q&&txt.indexOf(workFilters.q.toLowerCase())<0)return false;if(workFilters.status&&(r.enrollmentStatus||'active')!==workFilters.status)return false;var ps=payState(r.payments)||'none';if(workFilters.payment&&ps!==workFilters.payment)return false;var clear=(r.certification&&r.certification.finalized)?'cleared':'pending';if(workFilters.clearance&&clear!==workFilters.clearance)return false;var credit=Math.max(0,approvedPaymentsTotal(r)-(+(r.totals||{}).net||0)),rf=((r.certification||{}).financial||{});var rs=credit>.005?(rf.refundConfirmed?'confirmed':'required'):'none';if(workFilters.refund&&rs!==workFilters.refund)return false;var day=(r.sched||{}).start||r.date||'';if(workFilters.from&&day<workFilters.from)return false;if(workFilters.to&&day>workFilters.to)return false;return true;});
   var filter='<div class="ms"><div class="msh">Local record search and filters</div><div class="frow f3"><div class="field"><label class="flab">Learner, reference, course, or trainer</label><input class="finp" id="workQ" value="'+esc(workFilters.q)+'"></div><div class="field"><label class="flab">Enrollment status</label><select class="finp" id="workStatus"><option value="">All</option><option value="active">Active</option><option value="dropped">Dropped</option><option value="cancelled">Cancelled</option></select></div><div class="field"><label class="flab">Payment status</label><select class="finp" id="workPayment"><option value="">All</option><option>Pending</option><option>Approved</option><option>Flagged</option><option>Suspended</option><option value="none">No payments</option></select></div></div><div class="frow"><div class="field"><label class="flab">Clearance</label><select class="finp" id="workClearance"><option value="">All</option><option value="pending">Pending</option><option value="cleared">Cleared</option></select></div><div class="field"><label class="flab">Refund</label><select class="finp" id="workRefund"><option value="">All</option><option value="required">Required</option><option value="confirmed">Confirmed</option><option value="none">None</option></select></div><div class="field"><label class="flab">From</label><input class="finp" id="workFrom" type="date" value="'+esc(workFilters.from)+'"></div><div class="field"><label class="flab">To</label><input class="finp" id="workTo" type="date" value="'+esc(workFilters.to)+'"></div></div><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn pri" data-workfilter="apply">Apply filters</button><button class="btn" data-workfilter="clear">Clear all</button><button class="btn" data-workfilter="archived">'+(workFilters.showArchived?'Hide archived':'Include archived')+'</button></div><div class="note">'+filtered.length+' matching local record'+(filtered.length===1?'':'s')+'. Search terms stay on this device.</div>'+filtered.slice(0,50).map(function(r){var hold=retentionHeld(r);return '<div class="gate-row"><div style="flex:1"><b>'+esc((r.student||{}).name||'Unnamed')+'</b> · '+esc(r.ref)+'<br><span class="sc">'+esc((r.enrollmentStatus||'active'))+(r.archivedAt?' · Archived '+esc(String(r.archivedAt).slice(0,10)):'')+(hold?' · Retention hold: '+esc(hold.kind||'protected'):'')+'</span></div><button class="btn sm" data-workrecord="'+esc(r.ref)+'">Open</button>'+(r.archivedAt?'<button class="btn sm" data-workunarchive="'+esc(r.ref)+'">Restore</button>':'<button class="btn sm" data-workarchive="'+esc(r.ref)+'" '+(hold?'disabled':'')+'>Archive</button>')+'</div>';}).join('')+'</div>';
   var settings='<div class="ms"><div class="msh">Reminder thresholds</div><div class="note">Reminders identify work only. They never approve, move, confirm, clear, or issue anything.</div><div class="frow f3"><div class="field"><label class="flab">Payment pending days</label><input class="finp" id="remPayment" type="number" min="1" value="'+cfg.paymentDays+'"></div><div class="field"><label class="flab">Done without audit days</label><input class="finp" id="remAudit" type="number" min="1" value="'+cfg.auditDays+'"></div><div class="field"><label class="flab">Refund evidence days</label><input class="finp" id="remRefund" type="number" min="1" value="'+cfg.refundDays+'"></div><div class="field"><label class="flab">Backup age days</label><input class="finp" id="remBackup" type="number" min="1" value="'+cfg.backupDays+'"></div></div><button class="btn" data-workreminders="save">Save reminder thresholds</button><div class="msh" style="margin-top:15px">Current reminders · '+reminders.length+'</div>'+reminders.slice(0,30).map(function(x){return '<div class="gate-row"><b>'+esc(x.ref)+'</b><span>'+esc(x.type)+'</span></div>';}).join('')+(reminders.length?'':'<div class="note">No reminder threshold is currently exceeded.</div>')+'</div>';
-  return '<div class="monitorbar"><div><b>Today / Work Queue</b><div class="monitorlegend">Start with the oldest unresolved operational work. Counts update from the saved local session.</div></div><button class="btn" data-work="refresh">Refresh</button></div><div class="workgrid">'+card(pending,'Payments waiting','Receipts requiring independent verification.','verify','Open payment queue')+card(audits.length,'Completion Audits','Done enrollments not finally cleared.','audits','Open audit queue')+card(refunds.length,'Refund actions','Overpayments without completed refund confirmation.','audits','Review refunds')+card(notificationDailyBrief().total,'Open follow-ups','Balance, payment, academic, refund, and document communications.','notifications','Open follow-up queue')+card(invalid.length,'Invalidated clearances','Material enrollment changes requiring reapproval.','audits','Review reapprovals')+card(soon.length,'Starting within 7 days','Active schedules approaching their start date.','monitor','Open Class Monitor')+card(backup&&backup.ageDays!=null?backup.ageDays:'—','Days since backup','Create a protected checkpoint according to CSDA policy.','data','Open Backup & Restore')+'</div>'+settings+filter+'<div class="note" style="margin-top:14px"><b>Retention policy:</b> No automatic deletion. Archive is a guarded manual action; financial and TESDA-held records remain protected.</div>';
+  /* Proclaimed national holidays change every year and cannot be computed; the
+     queue asks for them once a year instead of letting a class be scheduled on a
+     day the school is closed. */
+  var yearNow=new Date().getFullYear(),holidayTask='';
+  if (typeof proclamationHolidaysConfirmed === 'function' && !proclamationHolidaysConfirmed(yearNow)) {
+    holidayTask = '<div class="alert" style="margin-top:12px"><div class="ai">&#9888;</div><div class="at">' +
+      '<b>Confirm ' + yearNow + ' proclaimed holidays</b><br>' +
+      'Eid\u2019l Fitr, Eid\u2019l Adha, Chinese New Year and special non-working days are announced each year and are not computed by the app. ' +
+      'Record them in Admin \u203a Holidays, then confirm.' +
+      '<div style="margin-top:8px"><button class="btn sm pri" data-work="confirm-holidays">Holidays for ' + yearNow + ' are recorded</button></div></div></div>';
+  }
+  return holidayTask + '<div class="monitorbar"><div><b>Today / Work Queue</b><div class="monitorlegend">Start with the oldest unresolved operational work. Counts update from the saved local session.</div></div><button class="btn" data-work="refresh">Refresh</button></div><div class="workgrid">'+card(pending,'Payments waiting','Receipts requiring independent verification.','verify','Open payment queue')+card(audits.length,'Completion Audits','Done enrollments not finally cleared.','audits','Open audit queue')+card(refunds.length,'Refund actions','Overpayments without completed refund confirmation.','audits','Review refunds')+card(notificationDailyBrief().total,'Open follow-ups','Balance, payment, academic, refund, and document communications.','notifications','Open follow-up queue')+card(invalid.length,'Invalidated clearances','Material enrollment changes requiring reapproval.','audits','Review reapprovals')+card(soon.length,'Starting within 7 days','Active schedules approaching their start date.','monitor','Open Class Monitor')+card(backup&&backup.ageDays!=null?backup.ageDays:'—','Days since backup','Create a protected checkpoint according to CSDA policy.','data','Open Backup & Restore')+'</div>'+settings+filter+'<div class="note" style="margin-top:14px"><b>Retention policy:</b> No automatic deletion. Archive is a guarded manual action; financial and TESDA-held records remain protected.</div>';
 }
 function adminCourses(){
   if (editId !== null) {
     var it=draft,mods=it.modules||[];
-    var intro=courseEditorAnimate?' intro':'',h='<div class="lifedetailback courseeditorback'+intro+'"><section class="lifedetail'+intro+'" role="dialog" aria-modal="true" aria-labelledby="courseEditorTitle" data-courseeditor="1"><div class="lifedetailh"><div><div class="liferef">Administrator · Courses</div><h3 id="courseEditorTitle" style="margin:4px 0">'+(editId==='new'?'New course':'Edit '+esc(it.n||'course'))+'</h3></div><button class="mx" data-act="cancel-course" aria-label="Close course editor">&#10005;</button></div><div class="coursevalidation" id="courseEditorStatus" aria-live="polite"></div><div class="courseeditorbody">'+courseArtEditorHTML(it) + '<div class="ms"><div class="msh">'+(editId==='new'?'New course':'Edit course')+'</div>' +
+    var intro=courseEditorAnimate?' intro':'',h='<div class="lifedetailback courseeditorback'+intro+'"><section class="lifedetail'+intro+'" role="dialog" aria-modal="true" aria-labelledby="courseEditorTitle" data-courseeditor="1"><div class="lifedetailh"><div><div class="liferef">Administrator · Courses</div><h3 id="courseEditorTitle" style="margin:4px 0">'+(editId==='new'?'New course':'Edit '+esc(it.n||'course'))+'</h3></div><button class="mx" data-act="cancel-course" aria-label="Close course editor">&#10005;</button></div><div class="coursevalidation" id="courseEditorStatus" aria-live="polite"></div><div class="courseeditorbody">' + '<div class="ms"><div class="msh">'+(editId==='new'?'New course':'Edit course')+'</div>' +
       '<div class="field"><label class="flab">Course name <span class="req">*</span></label>' +
         '<input class="finp" id="f_n" value="'+esc(it.n)+'" placeholder="e.g. Core 3 — Perspective"></div>' +
       '<div class="frow"><div class="field"><label class="flab">Category</label><select class="finp" id="f_c">' +
@@ -218,6 +256,16 @@ function adminCourses(){
     '<div style="font-size:12.5px;color:var(--sec)"><b>'+DB.items.length+'</b> courses · <b>'+DB.cats.length+'</b> categories' +
     (hidCount ? ' · <b class="rd">'+hidCount+' hidden</b>' : '') + '</div>' +
     '<button class="btn pri" data-act="new-course">&#43; New course</button></div>';
+  /* Trainer intake: hand out the form, take it back filled, publish without retyping. */
+  h2 += '<div class="ms"><div class="msh">New course from a trainer</div>' +
+    '<div class="note" style="margin-top:0">Send the trainer the submission form. It asks for everything this toolkit needs ' +
+    '&mdash; title, category, hours, sessions, tuition, modules and lessons. Upload the filled document here and the course ' +
+    'fills itself in. Nothing is published until you have read it and switched it on.</div>' +
+    '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:11px">' +
+      '<button class="btn" data-act="intake-form">&#8595; Download the submission form</button>' +
+      '<label class="btn pri" for="intakeFile" style="cursor:pointer">&#8593; Upload a filled form</label>' +
+      '<input type="file" id="intakeFile" accept=".docx,.csv,.txt,.md" style="position:absolute;width:1px;height:1px;opacity:0;pointer-events:none">' +
+    '</div>' + courseIntakeReviewHTML() + '</div>';
   DB.cats.forEach(function(c){
     var list = DB.items.filter(function(i){ return i.c === c.id; });
     if (!list.length) return;
@@ -227,8 +275,6 @@ function adminCourses(){
       var nMod = (i.modules||[]).length;
       var nLes = (i.modules||[]).reduce(function(s,m){ return s + (m.lessons||[]).length; }, 0);
       h2 += '<div class="ab'+(i.hidden?' hid':'')+'" tabindex="0" role="button" data-courseinspect="'+i.id+'">' +
-        (i.art ? '<div class="abart"><img src="'+esc(i.art)+'" alt="">' +
-          (i.hidden?'<span class="abartflag">Inactive</span>':'')+'</div>' : '') +
         '<div class="abn">'+esc(i.n)+'</div><div class="abm">' +
         (i.hidden ? '<span class="tag h">Hidden</span>' : '') +
         (i.hrs ? '<span class="mini">'+i.hrs+' hrs</span>' : '') +
@@ -466,13 +512,46 @@ function allPayments(){
 }
 
 function adminGeneralGuidelines(){
-  var chapters=[['Launch & access','Guest/Admin choice, credentials, recovery and shift control'],['Catalogue','77-card kiosk, artwork, curriculum and publication'],['Enrollment','Six-step intake, age paths, schedules, fees and TESDA'],['Finance','Verification, balances, aging, refunds and evidence'],['Operations','Lifecycle, capacity, conflicts, facility and realignment'],['Academic','Command Center, assessments, provisional TOR and GPA hold'],['Documents','Verification identity, revisions, reissue and release'],['Protection','Backup, restore, privacy, incidents and troubleshooting']];
-  return '<section class="premium-hero"><h2>General Administrative Guidelines</h2><p>A redesigned, searchable operating manual covering the complete application, routine procedures, exception scenarios, troubleshooting, and current pre-deployment limitations.</p><div class="premium-grid">'+chapters.slice(0,4).map(function(x){return premiumStat(x[0],x[1]);}).join('')+'</div></section>'+
-    '<div class="ms"><div class="msh">Choose how to use the documentation</div><div class="note" style="margin-top:0"><b>Interactive guide</b> is best for reading and searching in the app. <b>PDF</b> is the controlled printable copy. <b>Complete documentation</b> includes product architecture, data behavior, workflows, controls, and scenario handling.</div><div style="display:flex;gap:8px;flex-wrap:wrap"><a class="btn pri" href="guides/csda-general-administrative-guidelines.html" target="_blank" rel="noopener">Open interactive guide</a><a class="btn" href="guides/csda-general-administrative-guidelines.pdf" download>Download detailed PDF</a><a class="btn" href="docs/CSDA_VERSION3_COMPLETE_DOCUMENTATION.md" download>Download complete documentation</a></div></div>'+
-    guideSearchHTML()+
-    '<div class="ms"><div class="msh">Complete interactive guide</div><div class="note" style="margin-top:0">Search inside the guide, follow its table of contents, or use Print / Save PDF from its own toolbar.</div><iframe title="CSDA Complete Administrative Guidelines" src="guides/csda-general-administrative-guidelines.html" loading="lazy" style="display:block;width:100%;height:min(78vh,900px);border:1px solid var(--line);border-radius:20px;background:#fff"></iframe></div>'+
-    '<div class="analytics-grid">'+chapters.slice(4).map(function(x){return '<section class="analytics-panel"><div class="msh">'+esc(x[0])+'</div><p>'+esc(x[1])+'</p></section>';}).join('')+'</div>'+
-    '<div class="alert"><div class="ai">!</div><div class="at"><b>Stage 10 remains held.</b><br>The grading controller, completed-hours rules, GPA, final general TOR, credential re-enablement, final migration certification, version 3.0.0 metadata, release tag, and checksums remain pre-deployment work.</div></div>';
+  var chapters=[
+    ['Launch & access','Guest/Admin choice, credentials, recovery and shift control'],
+    ['Catalogue','77-card kiosk, artwork, curriculum and publication'],
+    ['Enrollment','Six-step intake, age paths, schedules, fees and TESDA'],
+    ['Finance','Verification, balances, aging, refunds and evidence'],
+    ['Operations','Lifecycle, capacity, conflicts, facility and realignment'],
+    ['Academic','Command Center, chapter-weighted assessments, transcripts and weighted averages'],
+    ['Documents','Verification identity, revisions, reissue and release'],
+    ['Protection','Backup, restore, privacy, incidents and troubleshooting']
+  ];
+  var sections=[
+    ['guide-files','Documentation files','Interactive guide, printable PDF and complete reference'],
+    ['guide-search','Help search','Ask a question in plain English'],
+    ['guide-chapters','Chapter directory','What each part of the manual covers'],
+    ['guide-manual','Full manual','The complete guide, embedded for reading'],
+    ['guide-status','Pre-deployment status','Work that is still held before release']
+  ];
+  var h='<section class="guide-page">';
+  h+='<header class="guide-hero"><span class="guide-eyebrow">OPERATING MANUAL</span><h2>General Administrative Guidelines</h2><p>A searchable manual covering the complete application: routine procedures, exception scenarios, troubleshooting, and current pre-deployment limitations.</p></header>';
+  h+='<nav class="guide-toc" aria-label="Guidelines contents"><div class="guide-toc-title">Contents</div><ol>'+sections.map(function(x,i){
+    return '<li><button type="button" data-guidejump="'+x[0]+'"><span class="guide-toc-num">'+(i+1)+'</span><span class="guide-toc-text"><b>'+esc(x[1])+'</b><small>'+esc(x[2])+'</small></span></button></li>';
+  }).join('')+'</ol></nav>';
+
+  h+='<section class="guide-block" id="guide-files"><div class="guide-section-head"><div><span class="guide-eyebrow">SECTION 1</span><h3>Documentation files</h3><p>Choose the copy that matches what you need to do.</p></div></div><div class="guide-file-grid">'+
+    '<article class="guide-file"><h4>Interactive guide</h4><p>Best for reading and searching inside the app.</p><a class="btn pri sm" href="guides/csda-general-administrative-guidelines.html" target="_blank" rel="noopener">Open guide</a></article>'+
+    '<article class="guide-file"><h4>Detailed PDF</h4><p>The controlled printable copy for distribution.</p><a class="btn sm" href="guides/csda-general-administrative-guidelines.pdf" download>Download PDF</a></article>'+
+    '<article class="guide-file"><h4>Complete documentation</h4><p>Architecture, data behavior, workflows and controls.</p><a class="btn sm" href="docs/CSDA_VERSION3_COMPLETE_DOCUMENTATION.md" download>Download reference</a></article>'+
+    '</div></section>';
+
+  h+='<section class="guide-block" id="guide-search">'+guideSearchHTML()+'</section>';
+
+  h+='<section class="guide-block" id="guide-chapters"><div class="guide-section-head"><div><span class="guide-eyebrow">SECTION 3</span><h3>Chapter directory</h3><p>Eight chapters cover the full operating scope of the toolkit.</p></div></div><div class="guide-chapter-grid">'+
+    chapters.map(function(x,i){return '<article class="guide-chapter"><span class="guide-chapter-num">'+String(i+1).padStart(2,'0')+'</span><h4>'+esc(x[0])+'</h4><p>'+esc(x[1])+'</p></article>';}).join('')+
+    '</div></section>';
+
+  h+='<section class="guide-block" id="guide-manual"><div class="guide-section-head"><div><span class="guide-eyebrow">SECTION 4</span><h3>Full manual</h3><p>Search inside the guide, follow its own table of contents, or use its Print / Save PDF action.</p></div><a class="btn sm" href="guides/csda-general-administrative-guidelines.html" target="_blank" rel="noopener">Open in new tab</a></div><div class="guide-frame-wrap"><iframe title="CSDA Complete Administrative Guidelines" src="guides/csda-general-administrative-guidelines.html" loading="lazy"></iframe></div></section>';
+
+  h+='<section class="guide-block" id="guide-status"><div class="guide-section-head"><div><span class="guide-eyebrow">SECTION 5</span><h3>Pre-deployment status</h3><p>These items are intentionally held and are not defects.</p></div></div><div class="guide-status-card"><b>Grading controller 1.0 is approved and active.</b><ul><li>Chapter-weighted ratings with a 75.00% passing line; TESDA tracks read COMPETENT / NOT YET COMPETENT</li><li>80% of scheduled training hours required before a course rating can be finalized</li><li>Hours-weighted General Weighted Average on the transcript; CSDA issues no grade-point average</li><li>Macro ratings derived from the scores, never typed</li></ul></div><div class="guide-status-card"><b>Remaining pre-deployment items.</b><ul><li>Administrator credential re-enablement</li><li>Final migration certification and checksums</li><li>Version 3.0.0 metadata and release tag</li><li>Browser, print, offline and real-device verification</li></ul></div></section>';
+
+  return h+'</section>';
 }
 
 function adminCompletionAudits(){var rows=(DB.records||[]).filter(function(r){return lifecycleOf(r).state===TIMELINE_DONE;}).sort(function(a,b){var ad=((a.sched||{}).end||(a.sched||{}).start||''),bd=((b.sched||{}).end||(b.sched||{}).start||'');return ad.localeCompare(bd);});var h='<div class="note" style="margin-top:0">Completed enrollments appear here for payment, portfolio, competency, attendance, trainer, and final Admin clearance.</div>';if(!rows.length)return h+'<div class="lifeempty">No completed enrollments awaiting audit.</div>';rows.forEach(function(r){var c=r.certification||{},done=!!c.finalized;h+='<div class="reccard"><div class="rch"><div><div class="rcref">'+esc(r.ref)+'</div><div class="rcname">'+esc((r.student||{}).name||'Unnamed student')+'</div></div><span class="lifepill '+(done?'almost':'pending')+'">'+(done?'Cleared':'Pending Audit')+'</span></div><div class="rccourses">'+esc((r.courses||[]).map(function(id){var i=itemById(id);return i?i.n:id;}).join(' · '))+'</div><button class="btn '+(done?'':'pri')+' sm" data-auditopen="'+esc(r.ref)+'">'+(done?'Open clearance':'Continue audit')+'</button></div>';});return h;}

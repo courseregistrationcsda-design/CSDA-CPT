@@ -1,0 +1,874 @@
+{
+  "format": "csda-finance-simulation-v1",
+  "generatedAt": "2026-10-28T12:00:00+08:00",
+  "warning": "SIMULATION ONLY. Merge, review, then remove before production use.",
+  "records": [
+    {
+      "ref": "SIM-FND-001",
+      "student_id": "CSDA-SIM-00001",
+      "savedAt": "2026-07-01T09:00:00+08:00",
+      "date": "2026-07-01",
+      "student": {
+        "name": "Ana Reyes",
+        "dob": "1998-04-12",
+        "email": "ana_reyes@example.invalid",
+        "mobile": "09170000000",
+        "provider": "Finance simulation"
+      },
+      "guardian": {
+        "name": "Simulation Emergency Contact",
+        "mobile": "09171111111",
+        "email": "guardian@example.invalid"
+      },
+      "minorAtEnrolment": false,
+      "trainer": {
+        "id": "tr_louie_dacca",
+        "name": "Louie Dacca",
+        "email": ""
+      },
+      "trainerAssignments": [
+        {
+          "courseId": "fnd101",
+          "trainerId": "tr_louie_dacca",
+          "trainerName": "Louie Dacca"
+        }
+      ],
+      "courseTrainers": {
+        "fnd101": {
+          "id": "tr_louie_dacca",
+          "name": "Louie Dacca",
+          "email": ""
+        }
+      },
+      "courses": [
+        "fnd101"
+      ],
+      "promos": [],
+      "plan": "Full payment",
+      "sched": {
+        "start": "2026-07-01",
+        "end": "2026-08-30",
+        "hrs": 0,
+        "dates": [
+          "2026-07-01",
+          "2026-08-30"
+        ],
+        "times": [
+          "09:00",
+          "09:00"
+        ],
+        "count": 2,
+        "dur": 3
+      },
+      "notes": "SIMULATION ONLY \u2014 Adult solo foundational course; full payment; completed and certified.",
+      "tesdaPathway": "standard",
+      "tesdaFinancialStatus": "payable",
+      "consent": {
+        "privacy": true
+      },
+      "agree": {
+        "terms": true
+      },
+      "payments": [
+        {
+          "id": "ana-full",
+          "amount": 17900,
+          "status": "Approved",
+          "method": "Bank transfer",
+          "date": "2026-07-01",
+          "txn": "ANA-FULL",
+          "receipt": "SIM-RECEIPT",
+          "by": "Finance Simulator",
+          "at": "2026-07-01T10:00:00+08:00",
+          "notes": "Simulation only"
+        }
+      ],
+      "baseline": {
+        "net": 17900,
+        "at": "2026-07-01T09:00:00+08:00",
+        "courses": [
+          "fnd101"
+        ]
+      },
+      "totals": {
+        "sub": 17900,
+        "net": 17900,
+        "pct": 0,
+        "disc": 0,
+        "catalogueNet": 17900,
+        "deferredAmount": 0,
+        "scholarshipWaiver": 0,
+        "planName": "Full payment",
+        "promo": "",
+        "tesdaPathway": "standard"
+      },
+      "schedule": [
+        {
+          "l": "Full payment",
+          "p": 100,
+          "amt": 17900,
+          "due": "2026-07-01"
+        }
+      ],
+      "timeline_state": "done",
+      "enrollmentStatus": "active",
+      "certificateEligible": true,
+      "seatAllocation": "capacity_check_required",
+      "operationalHistory": [
+        {
+          "at": "2026-07-01T09:00:00+08:00",
+          "by": "Finance Simulator",
+          "type": "simulation_enrollment",
+          "note": "Reusable finance test persona created"
+        }
+      ],
+      "certification": {
+        "portfolio": {
+          "ok": true,
+          "evidence": "SIM-PORTFOLIO"
+        },
+        "trainer": {
+          "ok": true,
+          "report": "SIM-TRAINER-REPORT",
+          "grades": "COMPETENT",
+          "attendance": "Complete"
+        },
+        "financial": {},
+        "finalized": true,
+        "revision": 1,
+        "admin": {
+          "by": "Finance Simulator",
+          "at": "2026-08-30T17:00:00+08:00",
+          "approved": true
+        },
+        "documentRevisions": []
+      },
+      "academic": {
+        "enrolled_tracks": [
+          {
+            "course_id": "fnd101",
+            "course_code": "FND101",
+            "course_title": "fnd101",
+            "hours": 0,
+            "grade": "",
+            "eval_date": null,
+            "instructor": "Louie Dacca",
+            "grade_status": "pending_controller"
+          }
+        ],
+        "completed_hours": null,
+        "gpa": null,
+        "controller_status": "pending"
+      },
+      "gates": {},
+      "archivedAt": ""
+    },
+    {
+      "ref": "SIM-HERO-002",
+      "student_id": "CSDA-SIM-00002",
+      "savedAt": "2026-10-20T09:00:00+08:00",
+      "date": "2026-10-20",
+      "student": {
+        "name": "Miguel Santos",
+        "dob": "2001-11-03",
+        "email": "miguel_santos@example.invalid",
+        "mobile": "09170000000",
+        "provider": "Finance simulation"
+      },
+      "guardian": {
+        "name": "Simulation Emergency Contact",
+        "mobile": "09171111111",
+        "email": "guardian@example.invalid"
+      },
+      "minorAtEnrolment": false,
+      "trainer": {
+        "id": "tr_zachary_nino",
+        "name": "Zachary / Nino",
+        "email": ""
+      },
+      "trainerAssignments": [
+        {
+          "courseId": "ho101",
+          "trainerId": "tr_zachary_nino",
+          "trainerName": "Zachary / Nino"
+        }
+      ],
+      "courseTrainers": {
+        "ho101": {
+          "id": "tr_zachary_nino",
+          "name": "Zachary / Nino",
+          "email": ""
+        }
+      },
+      "courses": [
+        "ho101"
+      ],
+      "promos": [],
+      "plan": "Installment",
+      "sched": {
+        "start": "2026-10-20",
+        "end": "2026-12-20",
+        "hrs": 0,
+        "dates": [
+          "2026-10-20",
+          "2026-12-20"
+        ],
+        "times": [
+          "09:00",
+          "09:00"
+        ],
+        "count": 2,
+        "dur": 3
+      },
+      "notes": "SIMULATION ONLY \u2014 Hero course; mixed approved and pending payments; active with balance.",
+      "tesdaPathway": "standard",
+      "tesdaFinancialStatus": "payable",
+      "consent": {
+        "privacy": true
+      },
+      "agree": {
+        "terms": true
+      },
+      "payments": [
+        {
+          "id": "mig-deposit",
+          "amount": 10000,
+          "status": "Approved",
+          "method": "Bank transfer",
+          "date": "2026-10-20",
+          "txn": "MIG-DEPOSIT",
+          "receipt": "SIM-RECEIPT",
+          "by": "Finance Simulator",
+          "at": "2026-10-20T10:00:00+08:00",
+          "notes": "Simulation only"
+        },
+        {
+          "id": "mig-pending",
+          "amount": 7925,
+          "status": "Pending",
+          "method": "GCash",
+          "date": "2026-10-27",
+          "txn": "MIG-PENDING",
+          "receipt": "",
+          "by": "",
+          "at": "2026-10-27T10:00:00+08:00",
+          "notes": "Simulation only"
+        }
+      ],
+      "baseline": {
+        "net": 25850,
+        "at": "2026-10-20T09:00:00+08:00",
+        "courses": [
+          "ho101"
+        ]
+      },
+      "totals": {
+        "sub": 25850,
+        "net": 25850,
+        "pct": 0,
+        "disc": 0,
+        "catalogueNet": 25850,
+        "deferredAmount": 0,
+        "scholarshipWaiver": 0,
+        "planName": "Installment",
+        "promo": "",
+        "tesdaPathway": "standard"
+      },
+      "schedule": [
+        {
+          "l": "Installment",
+          "p": 100,
+          "amt": 25850,
+          "due": "2026-10-20"
+        }
+      ],
+      "timeline_state": "upcoming",
+      "enrollmentStatus": "active",
+      "certificateEligible": true,
+      "seatAllocation": "capacity_check_required",
+      "operationalHistory": [
+        {
+          "at": "2026-10-20T09:00:00+08:00",
+          "by": "Finance Simulator",
+          "type": "simulation_enrollment",
+          "note": "Reusable finance test persona created"
+        }
+      ],
+      "certification": {
+        "portfolio": {
+          "ok": false,
+          "evidence": ""
+        },
+        "trainer": {
+          "ok": false,
+          "report": "",
+          "grades": "Pending",
+          "attendance": "Pending"
+        },
+        "financial": {},
+        "finalized": false,
+        "revision": 0,
+        "admin": null,
+        "documentRevisions": []
+      },
+      "academic": {
+        "enrolled_tracks": [
+          {
+            "course_id": "ho101",
+            "course_code": "HO101",
+            "course_title": "ho101",
+            "hours": 0,
+            "grade": "",
+            "eval_date": null,
+            "instructor": "Zachary / Nino",
+            "grade_status": "pending_controller"
+          }
+        ],
+        "completed_hours": null,
+        "gpa": null,
+        "controller_status": "pending"
+      },
+      "gates": {},
+      "archivedAt": ""
+    },
+    {
+      "ref": "SIM-WKD-003",
+      "student_id": "CSDA-SIM-00003",
+      "savedAt": "2026-09-12T09:00:00+08:00",
+      "date": "2026-09-12",
+      "student": {
+        "name": "Bea Lim",
+        "dob": "2011-06-18",
+        "email": "bea_lim@example.invalid",
+        "mobile": "09170000000",
+        "provider": "Finance simulation"
+      },
+      "guardian": {
+        "name": "Simulation Guardian",
+        "mobile": "09171111111",
+        "email": "guardian@example.invalid"
+      },
+      "minorAtEnrolment": true,
+      "trainer": {
+        "id": "tr_jofel_valencia",
+        "name": "Jofel Valencia",
+        "email": ""
+      },
+      "trainerAssignments": [
+        {
+          "courseId": "wca01",
+          "trainerId": "tr_jofel_valencia",
+          "trainerName": "Jofel Valencia"
+        }
+      ],
+      "courseTrainers": {
+        "wca01": {
+          "id": "tr_jofel_valencia",
+          "name": "Jofel Valencia",
+          "email": ""
+        }
+      },
+      "courses": [
+        "wca01"
+      ],
+      "promos": [],
+      "plan": "Full payment",
+      "sched": {
+        "start": "2026-09-12",
+        "end": "2026-09-12",
+        "hrs": 0,
+        "dates": [
+          "2026-09-12",
+          "2026-09-12"
+        ],
+        "times": [
+          "09:00",
+          "09:00"
+        ],
+        "count": 2,
+        "dur": 3
+      },
+      "notes": "SIMULATION ONLY \u2014 Minor weekend workshop; guardian path; single-session completion and certification.",
+      "tesdaPathway": "standard",
+      "tesdaFinancialStatus": "payable",
+      "consent": {
+        "privacy": true
+      },
+      "agree": {
+        "terms": true
+      },
+      "payments": [
+        {
+          "id": "bea-gcash",
+          "amount": 1499,
+          "status": "Approved",
+          "method": "GCash",
+          "date": "2026-09-12",
+          "txn": "BEA-GCASH",
+          "receipt": "SIM-RECEIPT",
+          "by": "Finance Simulator",
+          "at": "2026-09-12T10:00:00+08:00",
+          "notes": "Simulation only"
+        }
+      ],
+      "baseline": {
+        "net": 1499,
+        "at": "2026-09-12T09:00:00+08:00",
+        "courses": [
+          "wca01"
+        ]
+      },
+      "totals": {
+        "sub": 1499,
+        "net": 1499,
+        "pct": 0,
+        "disc": 0,
+        "catalogueNet": 1499,
+        "deferredAmount": 0,
+        "scholarshipWaiver": 0,
+        "planName": "Full payment",
+        "promo": "",
+        "tesdaPathway": "standard"
+      },
+      "schedule": [
+        {
+          "l": "Full payment",
+          "p": 100,
+          "amt": 1499,
+          "due": "2026-09-12"
+        }
+      ],
+      "timeline_state": "done",
+      "enrollmentStatus": "active",
+      "certificateEligible": true,
+      "seatAllocation": "capacity_check_required",
+      "operationalHistory": [
+        {
+          "at": "2026-09-12T09:00:00+08:00",
+          "by": "Finance Simulator",
+          "type": "simulation_enrollment",
+          "note": "Reusable finance test persona created"
+        }
+      ],
+      "certification": {
+        "portfolio": {
+          "ok": true,
+          "evidence": "SIM-PORTFOLIO"
+        },
+        "trainer": {
+          "ok": true,
+          "report": "SIM-TRAINER-REPORT",
+          "grades": "COMPETENT",
+          "attendance": "Complete"
+        },
+        "financial": {},
+        "finalized": true,
+        "revision": 1,
+        "admin": {
+          "by": "Finance Simulator",
+          "at": "2026-09-12T17:00:00+08:00",
+          "approved": true
+        },
+        "documentRevisions": []
+      },
+      "academic": {
+        "enrolled_tracks": [
+          {
+            "course_id": "wca01",
+            "course_code": "WCA01",
+            "course_title": "wca01",
+            "hours": 0,
+            "grade": "",
+            "eval_date": null,
+            "instructor": "Jofel Valencia",
+            "grade_status": "pending_controller"
+          }
+        ],
+        "completed_hours": null,
+        "gpa": null,
+        "controller_status": "pending"
+      },
+      "gates": {},
+      "archivedAt": ""
+    },
+    {
+      "ref": "SIM-DROP-004",
+      "student_id": "CSDA-SIM-00004",
+      "savedAt": "2026-08-05T09:00:00+08:00",
+      "date": "2026-08-05",
+      "student": {
+        "name": "Carlo Dizon",
+        "dob": "1995-01-09",
+        "email": "carlo_dizon@example.invalid",
+        "mobile": "09170000000",
+        "provider": "Finance simulation"
+      },
+      "guardian": {
+        "name": "Simulation Emergency Contact",
+        "mobile": "09171111111",
+        "email": "guardian@example.invalid"
+      },
+      "minorAtEnrolment": false,
+      "trainer": {
+        "id": "tr_camille_jofel",
+        "name": "Camille / Jofel",
+        "email": ""
+      },
+      "trainerAssignments": [
+        {
+          "courseId": "ho102",
+          "trainerId": "tr_camille_jofel",
+          "trainerName": "Camille / Jofel"
+        }
+      ],
+      "courseTrainers": {
+        "ho102": {
+          "id": "tr_camille_jofel",
+          "name": "Camille / Jofel",
+          "email": ""
+        }
+      },
+      "courses": [
+        "ho102"
+      ],
+      "promos": [],
+      "plan": "Installment",
+      "sched": {
+        "start": "2026-08-05",
+        "end": "2026-08-22",
+        "hrs": 0,
+        "dates": [
+          "2026-08-05",
+          "2026-08-22"
+        ],
+        "times": [
+          "09:00",
+          "09:00"
+        ],
+        "count": 2,
+        "dur": 3
+      },
+      "notes": "SIMULATION ONLY \u2014 Dropped after onboarding; seat released; certification blocked; financial history retained.",
+      "tesdaPathway": "standard",
+      "tesdaFinancialStatus": "payable",
+      "consent": {
+        "privacy": true
+      },
+      "agree": {
+        "terms": true
+      },
+      "payments": [
+        {
+          "id": "carlo-deposit",
+          "amount": 5000,
+          "status": "Approved",
+          "method": "Bank transfer",
+          "date": "2026-08-05",
+          "txn": "CARLO-DEPOSIT",
+          "receipt": "SIM-RECEIPT",
+          "by": "Finance Simulator",
+          "at": "2026-08-05T10:00:00+08:00",
+          "notes": "Simulation only"
+        }
+      ],
+      "baseline": {
+        "net": 18050,
+        "at": "2026-08-05T09:00:00+08:00",
+        "courses": [
+          "ho102"
+        ]
+      },
+      "totals": {
+        "sub": 18050,
+        "net": 18050,
+        "pct": 0,
+        "disc": 0,
+        "catalogueNet": 18050,
+        "deferredAmount": 0,
+        "scholarshipWaiver": 0,
+        "planName": "Installment",
+        "promo": "",
+        "tesdaPathway": "standard"
+      },
+      "schedule": [
+        {
+          "l": "Installment",
+          "p": 100,
+          "amt": 18050,
+          "due": "2026-08-05"
+        }
+      ],
+      "timeline_state": "in_progress",
+      "enrollmentStatus": "dropped",
+      "certificateEligible": false,
+      "seatAllocation": "released",
+      "operationalHistory": [
+        {
+          "at": "2026-08-05T09:00:00+08:00",
+          "by": "Finance Simulator",
+          "type": "simulation_enrollment",
+          "note": "Reusable finance test persona created"
+        },
+        {
+          "at": "2026-08-22T12:00:00+08:00",
+          "by": "Finance Simulator",
+          "type": "enrollment_status",
+          "note": "Simulation: changed to dropped; financial history preserved"
+        }
+      ],
+      "certification": {
+        "portfolio": {
+          "ok": false,
+          "evidence": ""
+        },
+        "trainer": {
+          "ok": false,
+          "report": "",
+          "grades": "Pending",
+          "attendance": "Pending"
+        },
+        "financial": {},
+        "finalized": false,
+        "revision": 0,
+        "admin": null,
+        "documentRevisions": []
+      },
+      "academic": {
+        "enrolled_tracks": [
+          {
+            "course_id": "ho102",
+            "course_code": "HO102",
+            "course_title": "ho102",
+            "hours": 0,
+            "grade": "",
+            "eval_date": null,
+            "instructor": "Camille / Jofel",
+            "grade_status": "pending_controller"
+          }
+        ],
+        "completed_hours": null,
+        "gpa": null,
+        "controller_status": "pending"
+      },
+      "gates": {},
+      "archivedAt": ""
+    },
+    {
+      "ref": "SIM-MULTI-005",
+      "student_id": "CSDA-SIM-00005",
+      "savedAt": "2026-06-01T09:00:00+08:00",
+      "date": "2026-06-01",
+      "student": {
+        "name": "Dana Cruz",
+        "dob": "2003-09-25",
+        "email": "dana_cruz@example.invalid",
+        "mobile": "09170000000",
+        "provider": "Finance simulation"
+      },
+      "guardian": {
+        "name": "Simulation Emergency Contact",
+        "mobile": "09171111111",
+        "email": "guardian@example.invalid"
+      },
+      "minorAtEnrolment": false,
+      "trainer": {
+        "id": "tr_jofel_valencia",
+        "name": "Jofel Valencia",
+        "email": ""
+      },
+      "trainerAssignments": [
+        {
+          "courseId": "fnd102",
+          "trainerId": "tr_jofel_valencia",
+          "trainerName": "Jofel Valencia"
+        },
+        {
+          "courseId": "ho103",
+          "trainerId": "tr_charles_henry",
+          "trainerName": "Charles / Henry"
+        },
+        {
+          "courseId": "wca07",
+          "trainerId": "tr_jofel_valencia",
+          "trainerName": "Jofel Valencia"
+        }
+      ],
+      "courseTrainers": {
+        "fnd102": {
+          "id": "tr_jofel_valencia",
+          "name": "Jofel Valencia",
+          "email": ""
+        },
+        "ho103": {
+          "id": "tr_charles_henry",
+          "name": "Charles / Henry",
+          "email": ""
+        },
+        "wca07": {
+          "id": "tr_jofel_valencia",
+          "name": "Jofel Valencia",
+          "email": ""
+        }
+      },
+      "courses": [
+        "fnd102",
+        "ho103",
+        "wca07"
+      ],
+      "promos": [],
+      "plan": "Installment",
+      "sched": {
+        "start": "2026-06-01",
+        "end": "2026-09-30",
+        "hrs": 0,
+        "dates": [
+          "2026-06-01",
+          "2026-09-30"
+        ],
+        "times": [
+          "09:00",
+          "09:00"
+        ],
+        "count": 2,
+        "dur": 3
+      },
+      "notes": "SIMULATION ONLY \u2014 Three-course bundle across foundational, HERO, and weekend offerings with multiple trainers; \u20b1400 overpayment awaiting refund evidence; final clearance blocked.",
+      "tesdaPathway": "standard",
+      "tesdaFinancialStatus": "payable",
+      "consent": {
+        "privacy": true
+      },
+      "agree": {
+        "terms": true
+      },
+      "payments": [
+        {
+          "id": "dana-bank",
+          "amount": 20000,
+          "status": "Approved",
+          "method": "Bank transfer",
+          "date": "2026-06-01",
+          "txn": "DANA-BANK",
+          "receipt": "SIM-RECEIPT",
+          "by": "Finance Simulator",
+          "at": "2026-06-01T10:00:00+08:00",
+          "notes": "Simulation only"
+        },
+        {
+          "id": "dana-cash",
+          "amount": 9000,
+          "status": "Approved",
+          "method": "Cash",
+          "date": "2026-07-01",
+          "txn": "DANA-CASH",
+          "receipt": "SIM-RECEIPT",
+          "by": "Finance Simulator",
+          "at": "2026-07-01T10:00:00+08:00",
+          "notes": "Simulation only"
+        }
+      ],
+      "baseline": {
+        "net": 28600,
+        "at": "2026-06-01T09:00:00+08:00",
+        "courses": [
+          "fnd102",
+          "ho103",
+          "wca07"
+        ]
+      },
+      "totals": {
+        "sub": 28600,
+        "net": 28600,
+        "pct": 0,
+        "disc": 0,
+        "catalogueNet": 28600,
+        "deferredAmount": 0,
+        "scholarshipWaiver": 0,
+        "planName": "Installment",
+        "promo": "",
+        "tesdaPathway": "standard"
+      },
+      "schedule": [
+        {
+          "l": "Installment",
+          "p": 100,
+          "amt": 28600,
+          "due": "2026-06-01"
+        }
+      ],
+      "timeline_state": "upcoming",
+      "enrollmentStatus": "active",
+      "certificateEligible": true,
+      "seatAllocation": "capacity_check_required",
+      "operationalHistory": [
+        {
+          "at": "2026-06-01T09:00:00+08:00",
+          "by": "Finance Simulator",
+          "type": "simulation_enrollment",
+          "note": "Reusable finance test persona created"
+        }
+      ],
+      "certification": {
+        "portfolio": {
+          "ok": false,
+          "evidence": ""
+        },
+        "trainer": {
+          "ok": false,
+          "report": "",
+          "grades": "Pending",
+          "attendance": "Pending"
+        },
+        "financial": {
+          "refundConfirmed": false,
+          "refundAmount": 400,
+          "refundReference": "",
+          "refundReceipt": ""
+        },
+        "finalized": false,
+        "revision": 0,
+        "admin": null,
+        "documentRevisions": []
+      },
+      "academic": {
+        "enrolled_tracks": [
+          {
+            "course_id": "fnd102",
+            "course_code": "FND102",
+            "course_title": "fnd102",
+            "hours": 0,
+            "grade": "",
+            "eval_date": null,
+            "instructor": "Jofel Valencia",
+            "grade_status": "pending_controller"
+          },
+          {
+            "course_id": "ho103",
+            "course_code": "HO103",
+            "course_title": "ho103",
+            "hours": 0,
+            "grade": "",
+            "eval_date": null,
+            "instructor": "Charles / Henry",
+            "grade_status": "pending_controller"
+          },
+          {
+            "course_id": "wca07",
+            "course_code": "WCA07",
+            "course_title": "wca07",
+            "hours": 0,
+            "grade": "",
+            "eval_date": null,
+            "instructor": "Jofel Valencia",
+            "grade_status": "pending_controller"
+          }
+        ],
+        "completed_hours": null,
+        "gpa": null,
+        "controller_status": "pending"
+      },
+      "gates": {},
+      "archivedAt": ""
+    }
+  ]
+}

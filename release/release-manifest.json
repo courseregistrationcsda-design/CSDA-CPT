@@ -1,0 +1,123 @@
+{
+  "product": "csda-pricing-toolkit",
+  "version": "3.0.0",
+  "state": "release-candidate (blocked)",
+  "generatedAt": "2026-11-24T07:09:29.008Z",
+  "commit": "3c72154d6b1a8a8c44e94d137c0a4e44a04fa47b",
+  "commitSubject": "Enrollment: search the course picker; workspace tidy",
+  "treeClean": false,
+  "serviceWorkerCache": "csda-toolkit-089f4e43a51f",
+  "fileCount": 21,
+  "totalBytes": 2661446,
+  "packageSha256": "ef6995bccf0345e3429bf7bdb53c5f645fddbd501e01c4d14e374e2dd5d56f5d",
+  "blockers": [
+    "Administrator credential enforcement is disabled (ADMIN_CREDENTIALS_DISABLED is truthy in: index.html (source), release/hosted/index.html, release/hosted/standalone.html)."
+  ],
+  "files": [
+    {
+      "file": "assets/image-1646c8be9672.png",
+      "bytes": 23383,
+      "sha256": "1646c8be9672c0c9388944b88471399822fa48f94beef1438fecbeddd94fa127"
+    },
+    {
+      "file": "assets/image-56f0f93f328f.png",
+      "bytes": 7811,
+      "sha256": "56f0f93f328fcb1f41430f9a27db9735bfd4dd9774d1fdc3ee494c9792b25e13"
+    },
+    {
+      "file": "assets/image-7d5f8ac4ee8d.png",
+      "bytes": 5514,
+      "sha256": "7d5f8ac4ee8d14b7c5b51b45a85b8bd29aa98f13376f6b981cfb07fae910ae6c"
+    },
+    {
+      "file": "assets/image-a993bc7692ae.webp",
+      "bytes": 24854,
+      "sha256": "a993bc7692ae2c9a3d5827bd39260009d6425eb332e7a9380181174367e94719"
+    },
+    {
+      "file": "assets/image-b979d5ea8445.png",
+      "bytes": 40193,
+      "sha256": "b979d5ea8445e15b987e846a8a1bcf389c730717a9de030e481fe9f3bef242d8"
+    },
+    {
+      "file": "assets/image-c567f324ffb7.webp",
+      "bytes": 7070,
+      "sha256": "c567f324ffb7a9d078c66af43f25a64aa4b797992db38f92f939e5e8cfb33be9"
+    },
+    {
+      "file": "build-report.json",
+      "bytes": 383,
+      "sha256": "4ab17199744bef1a02d3a8d9f6af785375bc9c0abfb4f7517e18cad667dd5592"
+    },
+    {
+      "file": "favicon.ico",
+      "bytes": 19145,
+      "sha256": "92cc10b37f51ba0e118eefc4f8d6f35f7c6b2e68e57f946c2c6ac9c06f1785a1"
+    },
+    {
+      "file": "guides/csda-general-administrative-guidelines.html",
+      "bytes": 31080,
+      "sha256": "71aa8b3915030646296691c2384f85cf61449391da964010ae2ee1ff604509ef"
+    },
+    {
+      "file": "guides/csda-general-administrative-guidelines.pdf",
+      "bytes": 22566,
+      "sha256": "21050c266a7c4ccee4d657f9d5ba0522c2b27d5b3140cea573db9d7b61816da4"
+    },
+    {
+      "file": "guides/THEME_ARCHITECTURE.md",
+      "bytes": 2095,
+      "sha256": "7285b533809860541d132db808c14c941d0ec407aa1e0533302df619e4e70459"
+    },
+    {
+      "file": "icons/apple-touch-icon.png",
+      "bytes": 37937,
+      "sha256": "c7a02b0883ec6169a79b13747ee49d6fa79cb9d4acf8aa0611a4e2baf140fe17"
+    },
+    {
+      "file": "icons/icon-192.png",
+      "bytes": 42662,
+      "sha256": "681e00259855c22ec5290e2da14e6fa5ef94524bd065aca454c9b8ebd3ee0b0b"
+    },
+    {
+      "file": "icons/icon-192.webp",
+      "bytes": 8860,
+      "sha256": "45afa96f01325532bdb9453add4d0d1eedf9d9da983514694632cb7f45a0a410"
+    },
+    {
+      "file": "icons/icon-512.png",
+      "bytes": 254876,
+      "sha256": "93f918507029208472fb42f97b864fe5c257c2daf1ad58998d4f3e7287fba53b"
+    },
+    {
+      "file": "icons/icon-512.webp",
+      "bytes": 31502,
+      "sha256": "94b0ecf4d40cd2a5c8efc35d46aa0623c8fc0bd2c7ca878b59999e407b3887d7"
+    },
+    {
+      "file": "icons/maskable-512.png",
+      "bytes": 150328,
+      "sha256": "f411c032f7010b09afb9d6f4b797f42d9f629a2aa359968419f069ecb4b5d1e4"
+    },
+    {
+      "file": "index.html",
+      "bytes": 828105,
+      "sha256": "4c697e0b48125c0d8facabd7a8fb78bd35f26edb6cc7700d8df3746b206ec3b8"
+    },
+    {
+      "file": "manifest.webmanifest",
+      "bytes": 1059,
+      "sha256": "0c41d5c53fa49637fdde443f859ade8d06b6d42171f9095ce2a2cb44c59513aa"
+    },
+    {
+      "file": "standalone.html",
+      "bytes": 1118500,
+      "sha256": "8825b7ecb472fe6f652cbd980448397c89ca5d130aeafc66be91895a0ccf8156"
+    },
+    {
+      "file": "sw.js",
+      "bytes": 3523,
+      "sha256": "679554cd9c5b014459f1a24cd1365fa1ae0e39deb535184bbabbb591f44f9159"
+    }
+  ]
+}

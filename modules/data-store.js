@@ -1396,12 +1396,18 @@ function academicRecordYear(record){
   var raw=(record&&((record.date||record.savedAt)||''))||new Date().toISOString().slice(0,10),d=new Date(String(raw).slice(0,10)+'T00:00:00');
   return isFinite(d.getTime())?d.getFullYear():2026;
 }
+/* CSDA-<year>-<site>-<sequence>. The sequence is reconciled against every number
+   already present — in both the current and the legacy CSDA-<year>-<sequence>
+   form — so an imported record can never hand its number to a second learner. */
 function allocateStudentNumber(record){
   if(record.student_id)return record.student_id;
   if(!DB.cfg)DB.cfg={};if(!DB.cfg.studentSeqByYear)DB.cfg.studentSeqByYear={};
-  var year=academicRecordYear(record),max=+DB.cfg.studentSeqByYear[year]||0,re=new RegExp('^CSDA-'+year+'-(\\d{5})$');
+  var year=academicRecordYear(record),max=+DB.cfg.studentSeqByYear[year]||0,
+      re=new RegExp('^CSDA-'+year+'-(?:[A-Z0-9]{4}-)?(\\d{5})$');
   (DB.records||[]).forEach(function(r){var m=String(r.student_id||'').match(re);if(m)max=Math.max(max,+m[1]||0);});
-  max++;DB.cfg.studentSeqByYear[year]=max;record.student_id='CSDA-'+year+'-'+String(max).padStart(5,'0');return record.student_id;
+  max++;DB.cfg.studentSeqByYear[year]=max;
+  record.student_id='CSDA-'+year+'-'+siteCode()+'-'+String(max).padStart(5,'0');
+  return record.student_id;
 }
 function defaultIllustrationAssessment(){return{
   assessor:'Louie B. Dacca',assessment_date:'',assessment_title:'Illustration Competency Assessment',
@@ -1418,17 +1424,19 @@ function initializeAcademicSchema(record){
   if(!Array.isArray(record.academic.enrolled_tracks))record.academic.enrolled_tracks=[];
   record.academic.enrolled_tracks=record.academic.enrolled_tracks.map(function(t){return{
     course_id:String(t.course_id||''),course_code:String(t.course_code||''),course_title:String(t.course_title||''),hours:Math.max(0,+t.hours||0),
-    grade:String(t.grade||''),eval_date:t.eval_date?String(t.eval_date):null,instructor:String(t.instructor||''),grade_status:String(t.grade_status||'pending_controller')
+    grade:String(t.grade||''),result:String(t.result||''),eval_date:t.eval_date?String(t.eval_date):null,instructor:String(t.instructor||''),
+    hours_completed:Math.max(0,+t.hours_completed||0),grade_status:String(t.grade_status||'pending_controller')
   };});
   /* Enrollment courses seed the ledger immediately. Existing ledger rows are preserved;
-     the unfinished institutional grading controller remains the only authority allowed
-     to populate final grades and GPA. */
+     the approved institutional grading controller remains the only authority allowed
+     to populate ratings, results and weighted averages. */
   (record.courses||[]).forEach(function(id){var it=(DB.items||[]).filter(function(x){return x.id===id;})[0];if(!it)return;var exists=record.academic.enrolled_tracks.some(function(t){return t.course_id===id||(!t.course_id&&t.course_code&&t.course_code===String(it.code||''));});if(!exists)record.academic.enrolled_tracks.push({course_id:id,course_code:String(it.code||''),course_title:String(it.n||''),hours:Math.max(0,+it.hrs||0),grade:'',eval_date:null,instructor:String((record.trainer||{}).name||''),grade_status:'pending_controller'});});
-  record.academic.grading_controller_status='pending_finalization';
-  record.academic.gpa_status='pending_grading_controller';
+  if(!Array.isArray(record.academic.universal_tors))record.academic.universal_tors=[];
   if(!Array.isArray(record.academic.change_history))record.academic.change_history=[];
-  if(!isFinite(+record.academic.gpa_computed))record.academic.gpa_computed=0;
   if(!isFinite(+record.academic.total_hours_completed))record.academic.total_hours_completed=0;
+  /* The approved grading controller owns every grade, rating and average. */
+  if(typeof gradingRecalculateRecord==='function')gradingRecalculateRecord(record);
+  else{record.academic.grading_controller_status='pending_finalization';record.academic.gwa_status='pending_grading_controller';}
   var idef=defaultIllustrationAssessment(),ia=record.academic.illustration_assessment;
   if(!ia||typeof ia!=='object')ia=record.academic.illustration_assessment=idef;
   ['assessor','assessment_date','assessment_title','remarks','verified_by'].forEach(function(k){if(ia[k]==null)ia[k]=idef[k];});
@@ -1447,6 +1455,18 @@ function migrateIndividualTrainers(){
   DB.trainers=Object.keys(individuals).map(function(k){return individuals[k];}).sort(function(a,b){return a.name.localeCompare(b.name);});
 }
 function migrateDB(){
+  /* Course artwork was removed from the product: the toolkit is a pricing,
+     enrollment and compliance tool, not an image library. Stored images are
+     dropped on load, which also returns their storage to the device. Any
+     backup taken before this release still contains them. */
+  var artDropped = 0;
+  (DB.items||[]).forEach(function(it){
+    ['art','artFull','artTone','artMode','artTransform','artMediaPath','artFullMediaPath'].forEach(function(k){
+      if (it[k] !== undefined) { if (k === 'art' || k === 'artFull') artDropped++; delete it[k]; }
+    });
+  });
+  if (artDropped && typeof logAction === 'function')
+    logAction('Removed ' + artDropped + ' stored course artwork image' + (artDropped===1?'':'s') + ' (artwork is no longer part of the toolkit)', 'system');
   if (!DB.trainers) DB.trainers = [];
   if (!DB.holidays) DB.holidays = [];
   if (!DB.rentals) DB.rentals = [];
@@ -1529,10 +1549,29 @@ function migrateDB(){
     store.set('csda_db', JSON.stringify(DB));
   }
 }
+/* A database that cannot be read is an incident, not a reason to start over.
+   The raw text is preserved under its own key and the app refuses to run normally,
+   so the next save can never overwrite recoverable records with empty defaults. */
+var DB_LOAD_FAILED = false, DB_QUARANTINE_KEY = '';
+function quarantineDatabase(raw, err){
+  DB_LOAD_FAILED = true;
+  DB_QUARANTINE_KEY = 'csda_db_quarantine_' + new Date().toISOString().replace(/[^0-9]/g,'').slice(0,14);
+  try { store.set(DB_QUARANTINE_KEY, raw); } catch(e){}
+  try { store.set('csda_db_quarantine_reason', String((err && (err.message || err.name)) || 'unreadable database')); } catch(e){}
+  if (typeof reportDatabaseQuarantine === 'function') reportDatabaseQuarantine(DB_QUARANTINE_KEY, err);
+}
 function load(){
   var raw = store.get('csda_db');
   if (raw) { try {
     DB = JSON.parse(raw);
+    if (!DB || typeof DB !== 'object') throw new Error('database is not an object');
+    /* shape drift from older builds and hand-edited backups must never reach the
+       catch below — normalise defensively before anything dereferences it */
+    if (!Array.isArray(DB.items)) DB.items = JSON.parse(JSON.stringify(DEFAULTS.items));
+    if (!Array.isArray(DB.cats))  DB.cats  = JSON.parse(JSON.stringify(DEFAULTS.cats));
+    if (!Array.isArray(DB.plans) || !DB.plans.length) DB.plans = JSON.parse(JSON.stringify(DEFAULTS.plans));
+    if (!Array.isArray(DB.promos)) DB.promos = JSON.parse(JSON.stringify(DEFAULTS.promos));
+    if (!DB.cfg || typeof DB.cfg !== 'object') DB.cfg = JSON.parse(JSON.stringify(DEFAULTS.cfg));
     DB.items.forEach(function(i){ if (!i.modules) i.modules = []; if (i.hidden == null) i.hidden = false; });
     DB.cats.forEach(function(c){ if (c.hidden == null) c.hidden = false; });
     if (!DB.cfg.org) DB.cfg.org = DEFAULTS.cfg.org;
@@ -1562,18 +1601,47 @@ function load(){
     });
     DB.items.forEach(function(i){ if (i.dur == null) i.dur = 3; });
     return;
-  } catch(e){} }
+  } catch(e){ quarantineDatabase(raw, e); } }
   DB = JSON.parse(JSON.stringify(DEFAULTS));
 }
 var clientCache={revision:0,visibleRevision:-1,visibleItems:[]};
 function invalidateClientCache(){clientCache.revision++;clientCache.visibleRevision=-1;}
+/* save() reports the truth. A refused write leaves the "saved" state unset and
+   raises the sticky storage alarm, because a quiet failure here loses records. */
 function save(){
+  if (DB_LOAD_FAILED) {
+    if (typeof toast === 'function') toast('This device is in recovery mode — restore a backup before saving',true);
+    return false;
+  }
   if(typeof markSaveState==='function')markSaveState('saving');
   invalidateClientCache();
-  store.set('csda_db', JSON.stringify(DB));
+  var ok = store.set('csda_db', JSON.stringify(DB));
+  if (!ok) {
+    if (typeof toast === 'function') toast('NOT SAVED — this device refused the write. Download a backup now.',true);
+    return false;
+  }
   var changes = parseInt(store.get('csda_backup_changes') || '0', 10) || 0;
   store.set('csda_backup_changes', String(changes + 1));
+  if (typeof refreshStorageEstimate === 'function' && (changes % 10) === 0) refreshStorageEstimate();
   if(typeof markSaveState==='function')setTimeout(function(){markSaveState('saved');},120);
+  return true;
+}
+/* Per-installation site code. Two staff devices must never mint the same
+   enrollment reference or student number; the code makes every identifier
+   unique to the device that issued it. Existing identifiers are never rewritten. */
+function siteCode(){
+  if (!DB.cfg) DB.cfg = {};
+  if (!DB.cfg.siteId) {
+    var alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', out = '';
+    try {
+      var b = crypto.getRandomValues(new Uint8Array(4));
+      for (var i=0;i<4;i++) out += alphabet[b[i] % alphabet.length];
+    } catch(e){
+      for (var j=0;j<4;j++) out += alphabet[Math.floor(Math.random()*alphabet.length)];
+    }
+    DB.cfg.siteId = out;
+  }
+  return DB.cfg.siteId;
 }
 function backupStatus(){
   var at = store.get('csda_backup_at') || '';
@@ -1584,6 +1652,17 @@ function backupStatus(){
 }
 function catById(id){ for (var i=0;i<DB.cats.length;i++) if (DB.cats[i].id===id) return DB.cats[i]; return null; }
 function itemById(id){ for (var i=0;i<DB.items.length;i++) if (DB.items[i].id===id) return DB.items[i]; return null; }
-function planById(id){ for (var i=0;i<DB.plans.length;i++) if (DB.plans[i].id===id) return DB.plans[i]; return DB.plans[0]; }
-function visItems(){if(clientCache.visibleRevision===clientCache.revision)return clientCache.visibleItems;clientCache.visibleItems=DB.items.filter(function(i){var c=catById(i.c);return !i.hidden&&c&&!c.hidden;});clientCache.visibleRevision=clientCache.revision;return clientCache.visibleItems;}
+/* Pricing must survive a missing or emptied plan list rather than throwing: the
+   fallback is a single 100%-on-enrolment stage, which is also what the school does
+   when no plan has been chosen. */
+var FALLBACK_PLAN = { id:'pl_full', name:'Full Payment', stages:[{l:'Full payment on enrolment',p:100,w:'enrol'}] };
+function planById(id){
+  var plans = DB.plans || [];
+  for (var i=0;i<plans.length;i++) if (plans[i] && plans[i].id===id) return plans[i];
+  return plans[0] || FALLBACK_PLAN;
+}
+/* Guest kiosk exclusions are applied here, as a view filter, so browsing as a guest
+   never changes the stored catalogue. */
+var guestHiddenIds={};
+function visItems(){if(clientCache.visibleRevision===clientCache.revision)return clientCache.visibleItems;clientCache.visibleItems=DB.items.filter(function(i){var c=catById(i.c);return !i.hidden&&!guestHiddenIds[i.id]&&c&&!c.hidden;});clientCache.visibleRevision=clientCache.revision;return clientCache.visibleItems;}
 load();

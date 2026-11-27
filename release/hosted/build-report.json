@@ -1,7 +1,7 @@
 {
-  "sourceBytes": 996394,
-  "hostedHtmlBytes": 731389,
-  "standaloneBytes": 996394,
+  "sourceBytes": 1167411,
+  "hostedHtmlBytes": 873471,
+  "standaloneBytes": 1167411,
   "externalAssets": [
     "assets/image-56f0f93f328f.png",
     "assets/image-b979d5ea8445.png",
@@ -10,5 +10,5 @@
     "assets/image-7d5f8ac4ee8d.png",
     "assets/image-1646c8be9672.png"
   ],
-  "generatedAt": "2026-10-28T08:02:56.126Z"
+  "generatedAt": "2026-11-25T02:38:35.078Z"
 }

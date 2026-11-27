@@ -8,11 +8,48 @@ function shortPromoAllowed(p){
   return !!p && (p.id === 'p_group' || p.id === 'p_early' ||
     /early bird|group of 3/i.test(p.label||''));
 }
+/* ---- money ----
+   Currency is computed in integer centavos and only converted back to pesos at the
+   edge. Stage amounts are allocated by largest remainder so the installments always
+   add up to the net exactly — a printed schedule that is one centavo away from the
+   total is a reconciliation dispute waiting to happen. */
+function toCentavos(v){ return Math.round((Number(v) || 0) * 100); }
+function toPesos(c){ return Math.round(c) / 100; }
+function allocateCentavos(totalCentavos, percentages){
+  var total = Math.round(totalCentavos), raw = [], floors = [], sum = 0;
+  percentages.forEach(function(p){
+    var exact = total * (Number(p) || 0) / 100, fl = Math.floor(exact);
+    raw.push(exact - fl); floors.push(fl); sum += fl;
+  });
+  var remainder = total - sum;
+  /* hand the leftover centavos to the largest fractional parts, earliest stage first */
+  var order = floors.map(function(_, i){ return i; }).sort(function(a, b){
+    return (raw[b] - raw[a]) || (a - b);
+  });
+  for (var k = 0; k < remainder && k < order.length; k++) floors[order[k]] += 1;
+  for (var m = 0; remainder < 0 && m < order.length && remainder < 0; m++) {
+    var ix = order[order.length - 1 - m];
+    if (floors[ix] > 0) { floors[ix] -= 1; remainder++; }
+  }
+  return floors;
+}
+/* The full-payment plan is identified by the plan itself, never by its position in
+   the list — reordering or importing plans must not silently remove a discount. */
+function fullPaymentPlan(){
+  var plans = DB.plans || [];
+  for (var i = 0; i < plans.length; i++) if (plans[i] && (plans[i].id === 'pl_full' || plans[i].fullPayment === true)) return plans[i];
+  for (var j = 0; j < plans.length; j++) {
+    var st = (plans[j] || {}).stages || [];
+    if (st.length === 1 && +st[0].p === 100) return plans[j];
+  }
+  return plans[0] || null;
+}
 function quote(ids, promoState, planId){
   var items = ids.map(itemById).filter(function(i){ return i && i.price != null; });
-  var sub = items.reduce(function(s,i){ return s + i.price; }, 0);
+  var subCentavos = items.reduce(function(s,i){ return s + toCentavos(i.price); }, 0);
+  var sub = toPesos(subCentavos);
   var n = items.length;
-  var fullPlanId = (DB.plans[0]||{}).id;
+  var fullPlanId = (fullPaymentPlan()||{}).id;
   var restrictedShort = items.some(isShortCourseOrWorkshop);
   var allNoFull = n > 0 && items.every(function(i){ return i.nofull; });
   var elig = DB.promos.filter(function(p){
@@ -27,9 +64,13 @@ function quote(ids, promoState, planId){
   var best = elig.reduce(function(a,b){ return (!a || b.pct > a.pct) ? b : a; }, null);
   var pct = DB.cfg.combine ? elig.reduce(function(s,p){ return s + p.pct; }, 0) : (best ? best.pct : 0);
   if (pct > 100) pct = 100;
-  var net = sub * (1 - pct/100);
+  if (!n) pct = 0;                       /* an empty basket has nothing to discount */
+  var netCentavos = Math.round(subCentavos * (100 - pct) / 100);
+  var net = toPesos(netCentavos);
   var plan = planById(planId);
-  var schedule = (plan.stages||[]).map(function(s){ return { l:s.l, p:s.p, w:s.w || '', amt: net * s.p / 100 }; });
+  var stages = (plan && plan.stages) || [];
+  var stageCentavos = allocateCentavos(netCentavos, stages.map(function(s){ return s.p; }));
+  var schedule = stages.map(function(s, ix){ return { l:s.l, p:s.p, w:s.w || '', amt: toPesos(stageCentavos[ix] || 0) }; });
   var manualSel = DB.promos.filter(function(p){
     return p.kind !== 'bundle' && promoState[p.id] && (!restrictedShort || shortPromoAllowed(p));
   });
@@ -40,10 +81,10 @@ function quote(ids, promoState, planId){
     items:items, sub:sub, n:n, elig:elig, best:best, pct:pct, net:net,
     allNoFull:allNoFull, restrictedShort:restrictedShort,
     plan:plan, schedule:schedule, hrs: items.reduce(function(s,i){ return s + (i.hrs||0); }, 0),
-    applied: best ? [{ label: best.label, pct: pct, amt: sub - net }] : [],
-    disc: sub - net,
-    lateNet: net * (1 + (+DB.cfg.late || 0) / 100),
-    lateAdd: net * ((+DB.cfg.late || 0) / 100),
+    applied: best ? [{ label: best.label, pct: pct, amt: toPesos(subCentavos - netCentavos) }] : [],
+    disc: toPesos(subCentavos - netCentavos),
+    lateNet: toPesos(Math.round(netCentavos * (100 + (+DB.cfg.late || 0)) / 100)),
+    lateAdd: toPesos(Math.round(netCentavos * (+DB.cfg.late || 0) / 100)),
     totalSel: manualSel.length + autoB.length,
     selLabels: manualSel.concat(autoB).map(function(s){ return s.label; }),
     conflict: manualSel.some(function(p){ return p.kind === 'fullpay'; }) && planId !== fullPlanId
@@ -137,7 +178,7 @@ function isBlockedDay(iso, sat, skips){
   var d = dateOf(iso); if (!d) return false;
   if (d.getDay() === 0) return true;
   if (!sat && d.getDay() === 6) return true;
-  if (skips && skips.indexOf(iso) > -1) return true;
+  if (Array.isArray(skips) && skips.indexOf(iso) > -1) return true;
   return !!holidayName(iso);
 }
 /* why a date cannot be used — drives the wording in the schedule table */
@@ -145,7 +186,7 @@ function blockReason(iso, sat, skips){
   var d = dateOf(iso); if (!d) return '';
   if (d.getDay() === 0) return 'Sunday';
   if (!sat && d.getDay() === 6) return 'Saturday';
-  if (skips && skips.indexOf(iso) > -1) return 'Switched off';
+  if (Array.isArray(skips) && skips.indexOf(iso) > -1) return 'Switched off';
   return holidayName(iso);
 }
 /* every other day, stepping over every non-teaching day */
@@ -158,6 +199,19 @@ function genSessions(startISO, count, sat, skips){
     d.setDate(d.getDate() + 2);
   }
   return out;
+}
+/* Movable national holidays — Eid'l Fitr, Eid'l Adha, Chinese New Year and any
+   special non-working day — are proclaimed each year and cannot be computed. This
+   flags the year as unconfirmed until someone records them in Admin → Holidays. */
+function proclamationHolidaysConfirmed(year){
+  var y = String(year || new Date().getFullYear());
+  return !!(DB.cfg && DB.cfg.holidayYearConfirmed && DB.cfg.holidayYearConfirmed[y]);
+}
+function confirmProclamationHolidays(year){
+  if (!DB.cfg) DB.cfg = {};
+  if (!DB.cfg.holidayYearConfirmed) DB.cfg.holidayYearConfirmed = {};
+  DB.cfg.holidayYearConfirmed[String(year || new Date().getFullYear())] =
+    { at: new Date().toISOString(), by: (typeof staffName !== 'undefined' && staffName) || 'Administrator' };
 }
 /* every holiday/closure between two dates, so the form can explain the gaps */
 function holidaysInRange(a, b){
@@ -419,9 +473,26 @@ function keepScroll(container, fn){
 var CSV_COLS = ['course_id','course_name','category_id','price','hours','sessions','hours_per_session',
   'unit','description','no_fullpay','keywords','titles','bundleable','hidden','note','module','lesson'];
 
-function csvCell(v){
+/* Spreadsheets evaluate a cell beginning with =, +, - or @ as a formula, so any
+   field a user or an imported backup can set would otherwise become code running on
+   the office machine when the export is opened (CWE-1236). Every human-facing export
+   writes through csvCell, which neutralises those values with a leading apostrophe.
+   csvCellRaw is the round-trip form used by the encrypted backup tables, where the
+   text must come back byte-identical on restore. */
+function csvCellRaw(v){
   var s = (v == null ? '' : String(v));
   return /[",\n\r]/.test(s) ? '"' + s.replace(/"/g,'""') + '"' : s;
+}
+function csvCell(v){
+  var s = (v == null ? '' : String(v));
+  if (/^[=+\-@\t\r]/.test(s)) s = "'" + s;
+  return csvCellRaw(s);
+}
+/* Undo the guard when our own export is read back in, so a re-imported catalogue
+   keeps the original text. */
+function csvUnguard(v){
+  var s = (v == null ? '' : String(v));
+  return /^'[=+\-@\t\r]/.test(s) ? s.slice(1) : s;
 }
 function buildCSV(){
   var rows = [CSV_COLS.join(',')];
@@ -464,7 +535,7 @@ function importCSV(text, mode){
   var head = rows[0].map(function(h){ return String(h).trim().toLowerCase(); });
   var need = ['course_name','price'];
   need.forEach(function(k){ if (head.indexOf(k) === -1) throw new Error('missing column: ' + k); });
-  var col = function(r, k){ var ix = head.indexOf(k); return ix === -1 ? '' : String(r[ix] == null ? '' : r[ix]).trim(); };
+  var col = function(r, k){ var ix = head.indexOf(k); return ix === -1 ? '' : csvUnguard(String(r[ix] == null ? '' : r[ix]).trim()); };
 
   var groups = {}, order = [];
   rows.slice(1).forEach(function(r){

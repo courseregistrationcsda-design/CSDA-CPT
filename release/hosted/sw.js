@@ -8,54 +8,28 @@
  * Bump CACHE on every deploy; old caches are dropped on activate.
  */
 
-var CACHE = 'csda-toolkit-e88ebcec710b';
+var CACHE = 'csda-toolkit-7afa40d70133';
 
 var PRECACHE = [
   '/',
-  '/index.html',
-  '/manifest.webmanifest',
-  '/modules/backup-engine.js',
-  '/modules/academic-ledger.js',
-  '/modules/lifecycle-audit.js',
-  '/modules/admin-interface.js',
-  '/modules/enrollment.js',
-  '/modules/data-store.js',
-  '/modules/accessibility.js',
-  '/modules/domain-rules.js',
-  '/modules/course-art-matrix.js',
-  '/modules/course-curriculum-v3.js',
-  '/modules/curriculum-intelligence.js',
-  '/modules/notification-workflow.js',
-  '/modules/tesda-followup.js',
-  '/modules/executive-intelligence.js',
-  '/modules/institutional-document-center.js',
-  '/modules/premium-interface.js',
-  '/modules/layout-spacing-fix.js',
-  '/modules/creative-course-artworks.js',
-  '/modules/launch-mode.js',
-  '/modules/capacity-intelligence.js',
-  '/modules/enrollment-realignment.js',
-  '/modules/guide-search.js',
-  '/modules/automation-payroll.js',
-  '/guides/csda-general-administrative-guidelines.pdf',
-  '/guides/csda-general-administrative-guidelines.html',
-  '/docs/CSDA_VERSION3_COMPLETE_DOCUMENTATION.md',
-  '/favicon.ico',
+  '/assets/image-1646c8be9672.png',
   '/assets/image-56f0f93f328f.png',
+  '/assets/image-7d5f8ac4ee8d.png',
+  '/assets/image-a993bc7692ae.webp',
   '/assets/image-b979d5ea8445.png',
   '/assets/image-c567f324ffb7.webp',
-  '/assets/image-a993bc7692ae.webp',
-  '/assets/image-7d5f8ac4ee8d.png',
-  '/assets/image-1646c8be9672.png',
-  '/standalone.html',
-  '/guides/csda-general-administrative-guidelines.pdf',
+  '/favicon.ico',
   '/guides/csda-general-administrative-guidelines.html',
-  '/icons/icon-192.webp',
-  '/icons/icon-512.webp',
+  '/guides/csda-general-administrative-guidelines.pdf',
+  '/guides/THEME_ARCHITECTURE.md',
+  '/icons/apple-touch-icon.png',
   '/icons/icon-192.png',
+  '/icons/icon-192.webp',
   '/icons/icon-512.png',
+  '/icons/icon-512.webp',
   '/icons/maskable-512.png',
-  '/icons/apple-touch-icon.png'
+  '/index.html',
+  '/manifest.webmanifest'
 ];
 
 self.addEventListener('install', function (event) {
@@ -96,8 +70,13 @@ self.addEventListener('fetch', function (event) {
     event.respondWith(
       fetch(req)
         .then(function (res) {
-          var copy = res.clone();
-          caches.open(CACHE).then(function (c) { c.put('/index.html', copy); });
+          /* Only a genuine page may become the offline shell. Caching any response
+             let a 404 or a 500 error page replace the app for every later offline
+             launch, with no way back until the next successful online load. */
+          if (res && res.ok && res.type === 'basic') {
+            var copy = res.clone();
+            caches.open(CACHE).then(function (c) { c.put('/index.html', copy); });
+          }
           return res;
         })
         .catch(function () {

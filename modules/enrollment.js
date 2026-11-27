@@ -1,6 +1,75 @@
 /* CSDA enrollment state, rendering, validation, documents, and events. */
 /* ================= ENROLLMENT ================= */
 var E = null, eStep = 1, enrollErrors = {};
+/* Courses tab: 78 catalogue entries is too many to scan inside a grouped select,
+   so the tab carries its own search. Kept at module scope because renderEnroll()
+   rebuilds the whole panel whenever a course is added. */
+var eCourseQuery = '';
+/* ---- Courses tab search -------------------------------------------------
+   Reuses the catalogue matcher (tokens/match) so a search behaves identically
+   here and on the landing grid. The select is rebuilt in place on every
+   keystroke rather than re-rendering the panel, which would steal the caret. */
+function enrollCourseOptions(){
+  var tk = tokens(eCourseQuery || ''), avail = 0, total = 0;
+  var html = DB.cats.map(function(c){
+    if (c.hidden) return '';
+    var pool = visItems().filter(function(i){
+      return i.c === c.id && i.price != null && !i.facility && E.courses.indexOf(i.id) === -1;
+    });
+    total += pool.length;
+    var list = pool.filter(function(i){
+      return match(i, tk) || (i.code || '').toLowerCase().indexOf((eCourseQuery||'').toLowerCase().trim()) > -1;
+    });
+    if (!list.length) return '';
+    avail += list.length;
+    return '<optgroup label="'+esc(c.name)+'">' + list.map(function(i){
+      return '<option value="'+esc(i.id)+'">'+(i.code?esc(i.code)+' \u00b7 ':'')+esc(i.n)+' \u2014 '+money(i.price).replace(/\u00a0/g,' ')+'</option>';
+    }).join('') + '</optgroup>';
+  }).join('');
+  return { html:html, avail:avail, total:total, only:null };
+}
+function enrollCourseSelectInner(found){
+  var lead;
+  if (!found.total) lead = 'every course is already selected';
+  else if (!found.avail) lead = 'no course matches this search';
+  else if (eCourseQuery) lead = '\u2014 ' + found.avail + ' match' + (found.avail===1?'':'es') + ', choose one \u2014';
+  else lead = '\u2014 choose a course to add \u2014';
+  return '<option value="">'+lead+'</option>' + found.html;
+}
+function enrollCourseFoundText(found){
+  if (!found.total) return 'Every available course is already on this enrollment.';
+  if (!eCourseQuery) return found.total + ' course' + (found.total===1?'':'s') + ' available. Type above to narrow the list.';
+  if (!found.avail) return 'No course matches \u201c' + esc(eCourseQuery) + '\u201d. Clear the search to see all ' + found.total + '.';
+  if (found.avail === 1) return 'One match \u2014 press Enter to add it.';
+  return found.avail + ' of ' + found.total + ' courses match \u201c' + esc(eCourseQuery) + '\u201d.';
+}
+function refreshEnrollCourseOptions(){
+  var sl = document.getElementById('e_addcourse'), note = document.getElementById('e_coursefound');
+  if (!sl) return null;
+  var found = enrollCourseOptions();
+  sl.innerHTML = enrollCourseSelectInner(found);
+  sl.disabled = !found.avail;
+  if (note) note.innerHTML = enrollCourseFoundText(found);
+  return found;
+}
+function enrollCourseSoleMatch(){
+  var tk = tokens(eCourseQuery || ''), q = (eCourseQuery||'').toLowerCase().trim(), hits = [];
+  visItems().forEach(function(i){
+    var c = catById(i.c) || {};
+    if (c.hidden || i.price == null || i.facility || E.courses.indexOf(i.id) > -1) return;
+    if (match(i, tk) || (i.code||'').toLowerCase().indexOf(q) > -1) hits.push(i);
+  });
+  return hits.length === 1 ? hits[0] : null;
+}
+function addEnrollCourse(id){
+  if (!id || E.courses.indexOf(id) > -1) return false;
+  syncEnroll();
+  E.courses.push(id);
+  applyCourseChange();
+  var it = itemById(id);
+  toast((it ? it.n : 'Course') + ' added');
+  return true;
+}
 function clearEnrollError(id){
   if (!id || !enrollErrors[id]) return;
   delete enrollErrors[id];
@@ -25,7 +94,7 @@ function setStudentPhoto(data){if(!E||!data)return;E.student.photo={full:data,zo
 function blankEnroll(pre){
   return {
     ref:'', date: today(),
-    student:{ name:'', educ:'', dob:'', provider:'', mode:'Face-to-Face', photo:null },
+    student:{ name:'', educ:'', dob:'', provider:'', mode:'Face-to-Face', photo:null, address:'', email:'', mobile:'' },
     guardian:{ name:'', rel:'Parent', mobile:'', email:'', address:'', verified:false },
     trainer:{id:'',name:'',email:''},trainerAssignments:[],
     consent: { gName:'', gRel:'Parent', gMobile:'', call:false, dpa:false, money:false,
@@ -49,6 +118,77 @@ function blankEnroll(pre){
 }
 function tesdaSelected(){return E&&(E.courses||[]).length>0&&(E.courses||[]).every(function(id){var it=itemById(id);return it&&it.c==='tesda';});}
 function tesdaSpecialPathway(){return tesdaSelected()&&(E.tesdaPathway==='pooling'||E.tesdaPathway==='scholarship');}
+function tesdaApplicantAge(){return E&&E.student.dob?ageOn(E.student.dob,E.date):null;}
+function syncTesdaOnboarding(){
+  function v(id){var n=document.getElementById(id);return n?n.value.trim():null;}
+  var x=v('tesda_name');if(x!==null)E.student.name=x;
+  x=v('tesda_dob');if(x!==null)E.student.dob=x;
+  x=v('tesda_address');if(x!==null)E.student.address=x;
+  x=v('tesda_email');if(x!==null)E.student.email=x;
+  x=v('tesda_mobile');if(x!==null)E.student.mobile=x;
+  x=v('tesda_emergency');if(x!==null)E.guardian.mobile=x;
+}
+function tesdaOnboardingMissing(){
+  var miss=[],name=(E.student.name||'').trim(),age=tesdaApplicantAge();
+  if(name.split(/\s+/).length<3)miss.push('full name including middle name');
+  if(!E.student.dob)miss.push('date of birth');
+  else if(age<18)miss.push('applicant must be at least 18 years old');
+  if(!(E.student.address||'').trim())miss.push('complete address');
+  if(!/^\S+@\S+\.\S+$/.test(E.student.email||''))miss.push('valid email address');
+  if(!(E.student.mobile||'').trim())miss.push('contact number');
+  if(!(E.guardian.mobile||'').trim())miss.push('emergency contact number');
+  if(E.tesdaPathway!=='pooling'&&E.tesdaPathway!=='standard')miss.push('pooling or paid enrollment choice');
+  if(!E.agree.privacy||!E.agree.terms)miss.push('TESDA applicant agreements');
+  return miss;
+}
+function tesdaCourseNote(){var i=itemById(E.courses[0]),days=i?(i.sess||Math.ceil((+i.hrs||0)/(+i.dur||DB.cfg.dur||3))):0;return i?'<div class="note"><b>'+esc(i.n)+'</b><br>'+esc(String(i.hrs||0))+' total training hours · '+esc(String(days))+' training day'+(days===1?'':'s')+' · Published amount '+money(i.price||0)+'<br><small>Hours, days, and any published amount are informational only. This is not a quotation or payment request.</small></div>':'';}
+/* Printing never copies the on-screen panel: that dragged dark theme surfaces,
+   overlapping absolute layers and action buttons onto the sheet. A dedicated clean
+   document is composed instead. */
+function tesdaReviewPrintHTML(){
+  var i=itemById(E.courses[0]),age=tesdaApplicantAge(),
+      days=i?(i.sess||Math.ceil((+i.hrs||0)/(+i.dur||DB.cfg.dur||3))):0,
+      pathway=E.tesdaPathway==='standard'?'Paid enrollment':'Scholarship pooling',
+      row=function(k,v){return '<tr><td style="width:190px;color:#555">'+esc(k)+'</td><td><b>'+(v===''||v==null?'&mdash;':esc(String(v)))+'</b></td></tr>';};
+  return '<div class="prev">'+
+    '<div class="phead"><div class="pbrand"><div>'+
+      '<div class="porg">CORDILLERA SCHOOL OF DIGITAL ARTS, INC.</div>'+
+      '<div class="porgs">TESDA applicant review &middot; informational record only</div>'+
+    '</div></div><div class="pdoc"><b>TESDA APPLICATION REVIEW</b><br>'+
+      esc(new Date().toLocaleString())+(E.ref?'<br>Reference: '+esc(E.ref):'')+'</div></div>'+
+    '<h3 style="margin:18px 0 6px;font-size:12.5px;text-transform:uppercase;letter-spacing:.08em;color:#14213D">Applicant</h3>'+
+    '<table><tbody>'+
+      row('Full name',E.student.name)+
+      row('Date of birth / age',(E.student.dob||'')+(age===null?'':' \u00B7 '+age))+
+      row('Address',E.student.address)+
+      row('Email address',E.student.email)+
+      row('Contact number',E.student.mobile)+
+      row('Emergency contact',E.guardian.mobile)+
+    '</tbody></table>'+
+    '<h3 style="margin:18px 0 6px;font-size:12.5px;text-transform:uppercase;letter-spacing:.08em;color:#14213D">TESDA application</h3>'+
+    '<table><tbody>'+
+      row('Programme',i?i.n:'Selected TESDA course')+
+      row('Pathway',pathway)+
+      row('Total training hours',i?String(i.hrs||0):'')+
+      row('Training days',i?String(days):'')+
+      row('Published amount',i?money(i.price||0):'')+
+    '</tbody></table>'+
+    '<p class="terms"><b>Applicant declaration accepted.</b> The information will be filed in the TESDA '+
+      'scholar-applicant pool after confirmation. Paid enrollment is recorded only as the selected pathway; '+
+      'no payment is collected in this onboarding form.</p>'+
+    '<p class="terms">Hours, days, and any published amount are informational only. This document is not a '+
+      'quotation, payment request, scholarship award, confirmed schedule, or assessment slot.</p>'+
+    (typeof reportSignaturesHTML==='function'?reportSignaturesHTML():'')+
+    '</div>';
+}
+function tesdaReviewPopup(){var i=itemById(E.courses[0]),age=tesdaApplicantAge();return '<div class="lifedetailback" role="presentation"><section class="lifedetail" role="dialog" aria-modal="true" aria-labelledby="tesdaReviewTitle"><div class="lifedetailh"><div><div class="liferef">TESDA applicant review</div><h3 id="tesdaReviewTitle">Confirm application details</h3></div><button class="mx" data-tesda-action="edit" aria-label="Return to form">&#10005;</button></div><div class="courseeditorbody"><div class="ms"><div class="msh">Applicant</div><dl class="kv"><dt>Full name</dt><dd>'+esc(E.student.name)+'</dd><dt>Date of birth / age</dt><dd>'+esc(E.student.dob)+' · '+age+'</dd><dt>Address</dt><dd>'+esc(E.student.address)+'</dd><dt>Email</dt><dd>'+esc(E.student.email)+'</dd><dt>Contact number</dt><dd>'+esc(E.student.mobile)+'</dd><dt>Emergency contact</dt><dd>'+esc(E.guardian.mobile)+'</dd></dl></div><div class="ms"><div class="msh">TESDA application</div><p><b>'+esc(i?i.n:'Selected TESDA course')+'</b></p><p>Pathway: <b>'+(E.tesdaPathway==='standard'?'Paid enrollment':'Scholarship pooling')+'</b></p>'+tesdaCourseNote()+'<div class="okbox"><b>Applicant declaration accepted.</b><br>The information will be filed in the TESDA scholar-applicant pool after confirmation. Paid enrollment is recorded only as the selected pathway; no payment is collected in this onboarding form.</div></div></div><div class="courseeditorfooter"><button class="btn" data-tesda-action="print-review">Print review</button><button class="btn" data-tesda-action="edit">Edit details</button><button class="btn pri" data-tesda-action="accept">Accept and add to applicant pool</button></div></section></div>';}
+function renderTesdaOnboarding(){
+  var b=document.getElementById('eBody'),age=tesdaApplicantAge(),under=age!==null&&age<18;
+  document.getElementById('eTitle').textContent='TESDA Onboarding';
+  if(E.tesdaReviewOpen){b.innerHTML=tesdaReviewPopup();return;}
+  if(E.tesdaFiled){b.innerHTML='<div class="premium-hero"><h2>Application added to the TESDA applicant pool</h2><p>Reference <b>'+esc(E.ref)+'</b> was saved for eligibility and cohort follow-up.</p></div><div class="okbox"><b>Application received.</b><br>This is not a scholarship award, confirmed schedule, assessment slot, or payment receipt. CSDA will contact the applicant using the saved details.</div><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:16px"><button class="btn" data-tesda-action="print-confirmation">Print confirmation</button><button class="btn pri" data-tesda-action="close">Close</button></div>';return;}
+  b.innerHTML='<div class="premium-hero"><h2>TESDA Onboarding</h2><p>Choose scholarship pooling or paid enrollment, then submit an eligibility application. Quote, schedule, course, and payment tabs do not apply here.</p></div><div class="ms"><div class="msh">Application pathway</div><div class="dcopts"><button type="button" class="ck'+(E.tesdaPathway==='pooling'?' on':'')+'" data-epath="pooling"><span class="cbox">&#10003;</span><span class="ckt"><b>Scholarship pooling</b><small>Join the pool of applicants awaiting eligibility and cohort review.</small></span></button><button type="button" class="ck'+(E.tesdaPathway==='standard'?' on':'')+'" data-epath="standard"><span class="cbox">&#10003;</span><span class="ckt"><b>Paid enrollment</b><small>Record interest in the paid option. No quote or payment is collected here.</small></span></button></div>'+tesdaCourseNote()+'</div><div class="ms"><div class="msh">Applicant identity and eligibility</div><div class="field"><label class="flab" for="tesda_name">Full name including middle name <span class="req">*</span></label><input class="finp" id="tesda_name" value="'+esc(E.student.name||'')+'" placeholder="First name Middle name Surname"></div><div class="frow"><div class="field"><label class="flab" for="tesda_dob">Date of birth <span class="req">*</span></label><input class="finp" id="tesda_dob" type="date" value="'+esc(E.student.dob||'')+'"></div><div class="field"><label class="flab">Eligibility</label><div class="'+(under?'alert':'okbox')+'">'+(age===null?'Enter the date of birth. Applicants must be 18 or older.':under?'<b>Not eligible.</b> TESDA onboarding automatically rejects applicants below 18.':'<b>Age eligible.</b> Applicant is '+age+' years old.')+'</div></div></div><div class="field"><label class="flab" for="tesda_address">Complete address <span class="req">*</span></label><textarea class="finp" id="tesda_address" rows="3">'+esc(E.student.address||'')+'</textarea></div><div class="frow"><div class="field"><label class="flab" for="tesda_email">Email address <span class="req">*</span></label><input class="finp" id="tesda_email" type="email" value="'+esc(E.student.email||'')+'"></div><div class="field"><label class="flab" for="tesda_mobile">Contact number <span class="req">*</span></label><input class="finp" id="tesda_mobile" inputmode="tel" value="'+esc(E.student.mobile||'')+'"></div></div><div class="field"><label class="flab" for="tesda_emergency">Emergency contact number <span class="req">*</span></label><input class="finp" id="tesda_emergency" inputmode="tel" value="'+esc(E.guardian.mobile||'')+'"><div class="sc">Required for every eligible adult applicant.</div></div></div><div class="ms"><div class="msh">TESDA applicant agreements</div><div class="note" style="margin-top:0">These declarations apply only to TESDA onboarding and replace the standard enrollment and payment agreement.</div><button type="button" class="ck'+(E.agree.privacy?' on':'')+'" data-agree="privacy"><span class="cbox">&#10003;</span><span class="ckt"><b>Applicant information declaration</b><small>I confirm that the identity, eligibility, and contact details supplied are complete and accurate and may be reviewed for TESDA application processing.</small></span></button><button type="button" class="ck'+(E.agree.terms?' on':'')+'" data-agree="terms"><span class="cbox">&#10003;</span><span class="ckt"><b>Pooling and contact consent</b><small>I understand that submission does not guarantee a scholarship, assessment slot, schedule, or funding, and I authorize CSDA to contact me about eligibility and cohort placement.</small></span></button></div><button class="btn pri blk" data-tesda-action="review" '+(under?'disabled':'')+'>Review TESDA application</button>';
+}
 function quoteEnrollment(planId){var r=quote(E.courses,E.promos,planId||E.plan),path=tesdaSelected()?(E.tesdaPathway||'standard'):'standard';r.tesdaPathway=path;r.catalogueNet=r.net;if(path==='scholarship'){r.scholarshipWaiver=r.net;r.disc=r.sub;r.net=0;r.lateNet=0;r.lateAdd=0;r.schedule=[];r.applied=[{label:'TESDA Scholarship — 100% fee waiver',pct:100,amt:r.sub}];}else if(path==='pooling'){r.deferredAmount=r.net;r.dueNow=0;r.lateNet=r.net;r.lateAdd=0;r.schedule=[];r.applied=[];}return r;}
 /* Total contact hours across the chosen courses — the quantity that stays fixed
    when the rep changes how long each session runs. */
@@ -212,16 +352,32 @@ function shiftSession(ix, dir){
   do { d.setDate(d.getDate() + dir); } while (isBlockedDay(isoOf(d), s.sat, s.skips));
   s.dates[ix] = isoOf(d);
 }
+/* CSDA-<date>-<site>-<sequence>. The site code keeps references from two staff
+   devices distinct, so a merge import can never fuse two different learners.
+   If the generated reference somehow already exists, the sequence advances. */
 function nextRef(){
-  var d = new Date();
-  var seq = String(DB.cfg.seq || 1).padStart(4,'0');
-  return 'CSDA-' + d.getFullYear() + String(d.getMonth()+1).padStart(2,'0') + String(d.getDate()).padStart(2,'0') + '-' + seq;
+  var d = new Date(), site = (typeof siteCode === 'function' ? siteCode() : ''),
+      stamp = d.getFullYear() + String(d.getMonth()+1).padStart(2,'0') + String(d.getDate()).padStart(2,'0'),
+      seq = +DB.cfg.seq || 1, ref = '', guard = 0;
+  do {
+    ref = 'CSDA-' + stamp + (site ? '-' + site : '') + '-' + String(seq).padStart(4,'0');
+    if (!(DB.records||[]).some(function(r){ return r.ref === ref; })) break;
+    seq++; DB.cfg.seq = seq;
+  } while (guard++ < 5000);
+  return ref;
 }
 function openEnroll(pre){
+  /* The kiosk rule is enforced in behaviour, not only in the stylesheet: hiding the
+     control is not the same as refusing the action. */
+  if (typeof launchMode !== 'undefined' && launchMode === 'guest') {
+    toast('Guests can explore courses and estimates. Ask a staff member to start an enrollment.', true);
+    return;
+  }
   trackEvent('enrollment_started');
   eTab = 'student'; enrollErrors = {};
   E = blankEnroll(pre); eStep = 1;
   if (E.courses.length) {
+    if(E.courses.every(function(id){var it=itemById(id);return it&&it.c==='tesda';}))E.tesdaPathway='';
     var sdf = schedDefaults(E.courses);
     E.sched.count = sdf.count; E.sched.dur = sdf.dur; E.sched.hrs = sdf.hrs;
   }
@@ -500,6 +656,7 @@ function enrollTabNav(){
 
 function renderEnroll(){
   var b = document.getElementById('eBody');
+  if(tesdaSelected()){renderTesdaOnboarding();return;}
   if (eStep === 2) { b.innerHTML = enrollPreview(); return; }
   ensureDates();
   var r = quoteEnrollment();
@@ -578,23 +735,16 @@ function renderEnroll(){
     h += '<div class="picknone">No courses chosen yet \u2014 pick one below.</div>';
   }
 
-  var avail = 0;
-  var opts = DB.cats.map(function(c){
-    if (c.hidden) return '';
-    var list = visItems().filter(function(i){
-      return i.c === c.id && i.price != null && !i.facility && E.courses.indexOf(i.id) === -1;
-    });
-    if (!list.length) return '';
-    avail += list.length;
-    return '<optgroup label="'+esc(c.name)+'">' + list.map(function(i){
-      return '<option value="'+esc(i.id)+'">'+esc(i.n)+' \u2014 '+money(i.price).replace(/\u00a0/g,' ')+'</option>';
-    }).join('') + '</optgroup>';
-  }).join('');
+  var found = enrollCourseOptions();
 
+  h += '<div class="field" style="margin-bottom:10px"><label class="flab" for="e_coursefind">Find a course</label>' +
+    '<input class="finp" id="e_coursefind" type="search" autocomplete="off" spellcheck="false" ' +
+      'placeholder="Search by name, code or category \u2014 e.g. watercolor, FND101, animation" ' +
+      'value="'+esc(eCourseQuery)+'" aria-describedby="e_coursefound"></div>';
   h += '<label class="flab" for="e_addcourse">Add a course</label>' +
-    '<select class="finp" id="e_addcourse"'+(avail?'':' disabled')+'>' +
-    '<option value="">'+(avail ? '\u2014 choose a course to add \u2014' : 'every course is already selected')+'</option>' +
-    opts + '</select>';
+    '<select class="finp" id="e_addcourse"'+(found.avail?'':' disabled')+'>' +
+    enrollCourseSelectInner(found) + '</select>' +
+    '<div class="note" id="e_coursefound" aria-live="polite" style="font-size:12px">' + enrollCourseFoundText(found) + '</div>';
   h += '</div>';
 
   /* bundle mirror */
@@ -1397,10 +1547,30 @@ document.getElementById('eBody').addEventListener('toggle', function(e){
 }, true);
 document.getElementById('eBody').addEventListener('input', function(e){
   if (e.target && e.target.id) clearEnrollError(e.target.id);
+  if (e.target && e.target.id === 'e_coursefind') {
+    eCourseQuery = e.target.value || '';
+    refreshEnrollCourseOptions();   /* rebuild the list only, so the caret stays put */
+  }
+});
+/* Enter on a search with exactly one match adds it: the common case is a rep who
+   knows the course and does not want to leave the keyboard. */
+document.getElementById('eBody').addEventListener('keydown', function(e){
+  if (!e.target || e.target.id !== 'e_coursefind' || e.key !== 'Enter') return;
+  e.preventDefault();
+  if (tesdaSpecialPathway()) return;
+  var sole = enrollCourseSoleMatch();
+  if (!sole) { refreshEnrollCourseOptions(); return; }
+  if (addEnrollCourse(sole.id)) {
+    eCourseQuery = '';
+    renderEnroll();
+    var find = document.getElementById('e_coursefind');
+    if (find) find.focus();
+  }
 });
 document.getElementById('eBody').addEventListener('change', function(e){
   if (e.target && e.target.id) clearEnrollError(e.target.id);
-  if(e.target&&e.target.id==='studentPhotoFile'&&e.target.files&&e.target.files[0]){var sp=e.target.files[0];if(sp.size>6000000){toast('Student photo is over 6 MB',true);return;}var spr=new FileReader();spr.onload=function(){setStudentPhoto(String(spr.result||''));};spr.readAsDataURL(sp);return;}
+  if(e.target&&e.target.id==='tesda_dob'){syncTesdaOnboarding();renderEnroll();return;}
+  if(e.target&&e.target.id==='studentPhotoFile'&&e.target.files&&e.target.files[0]){var sp=e.target.files[0];if(sp.size>6000000){toast('Student photo is over 6 MB',true);return;}var spr=new FileReader();spr.onload=function(){downscaleImageData(String(spr.result||''),1600,.85,function(out){setStudentPhoto(out);});};spr.readAsDataURL(sp);return;}
   if (e.target && e.target.id === 'e_reupload' && e.target.files && e.target.files[0]) {
     var f = e.target.files[0];
     if (f.size > 900000) { toast('Image over 900 KB \u2014 use a smaller screenshot', true); return; }
@@ -1423,13 +1593,8 @@ document.getElementById('eBody').addEventListener('change', function(e){
   if (id === 'e_addcourse') {
     var addId = e.target.value;
     if (!addId) return;
-    syncEnroll();
-    if (E.courses.indexOf(addId) === -1) {
-      E.courses.push(addId);
-      applyCourseChange();
-      var it = itemById(addId);
-      toast((it ? it.n : 'Course') + ' added');
-    }
+    var added = addEnrollCourse(addId);
+    if (added) eCourseQuery = '';   /* the search has done its job; show the full list again */
     renderEnroll();
     var sl = document.getElementById('e_addcourse');
     if (sl) sl.focus();
@@ -1459,6 +1624,30 @@ document.getElementById('eBody').addEventListener('keydown', function(e){
 });
 
 document.getElementById('eBody').addEventListener('click', function(e){
+  var ta=e.target.closest&&e.target.closest('[data-tesda-action]');
+  if(ta){
+    var tac=ta.getAttribute('data-tesda-action');syncTesdaOnboarding();
+    if(tac==='edit'){E.tesdaReviewOpen=false;renderEnroll();return;}
+    if(tac==='review'){
+      var tm=tesdaOnboardingMissing();
+      if(tm.length){toast('TESDA onboarding still needs: '+tm.join(', '),true);renderEnroll();return;}
+      E.tesdaReviewOpen=true;renderEnroll();return;
+    }
+    if(tac==='close'){document.getElementById('eClose').click();return;}
+    if(tac==='print-confirmation'){document.getElementById('printarea').innerHTML='<h1>TESDA Applicant Pool Confirmation</h1><p><b>Reference:</b> '+esc(E.ref)+'</p><p><b>Applicant:</b> '+esc(E.student.name)+'</p>'+tesdaCourseNote()+'<p>Application received for eligibility and cohort follow-up. This is not a scholarship award, schedule, assessment slot, or payment receipt.</p>';printDoc('TESDA-Application-'+E.ref);return;}
+    if(tac==='print-review'){
+      document.getElementById('printarea').innerHTML=tesdaReviewPrintHTML();
+      printDoc('TESDA-Applicant-Review-'+(E.student.name||'Applicant').replace(/[^a-z0-9]+/gi,'-'));return;
+    }
+    if(tac==='accept'){
+      var miss=tesdaOnboardingMissing();if(miss.length){E.tesdaReviewOpen=false;renderEnroll();toast('TESDA onboarding still needs: '+miss.join(', '),true);return;}
+      if(!E.ref){E.ref=nextRef();DB.cfg.seq=(DB.cfg.seq||1)+1;}
+      E.tesdaApplicationStatus='applicant_pool';E.tesdaAcceptedAt=new Date().toISOString();
+      E.sched=blankEnroll().sched;E.payments=[];E.promos={};E.trainer={id:'',name:'',email:''};E.trainerAssignments=[];
+      saveRecord();trackEvent('enrollment_saved');
+      E.tesdaReviewOpen=false;E.tesdaFiled=true;renderEnroll();toast('TESDA application accepted and added to the scholar-applicant pool');return;
+    }
+  }
   var tb = e.target.closest && e.target.closest('[data-etab]');
   if (tb) {
     syncEnroll();                       // never lose what is on screen
@@ -1547,7 +1736,7 @@ document.getElementById('eBody').addEventListener('click', function(e){
     renderEnroll(); return;
   }
   var pathway=e.target.closest('[data-epath]');
-  if(pathway){syncEnroll();E.tesdaPathway=pathway.getAttribute('data-epath');E.tesdaPathwayAt=new Date().toISOString();E.tesdaPathwayBy=typeof staffName!=='undefined'&&staffName?staffName:'CSDA staff';if(tesdaSpecialPathway()){E.promos={};E.payments=[];E.trainer={id:'',name:'',email:''};E.trainerAssignments=[];E.sched=blankEnroll().sched;}renderEnroll();return;}
+  if(pathway){if(tesdaSelected())syncTesdaOnboarding();else syncEnroll();E.tesdaPathway=pathway.getAttribute('data-epath');E.tesdaPathwayAt=new Date().toISOString();E.tesdaPathwayBy=typeof staffName!=='undefined'&&staffName?staffName:'CSDA staff';if(tesdaSpecialPathway()){E.promos={};E.payments=[];E.trainer={id:'',name:'',email:''};E.trainerAssignments=[];E.sched=blankEnroll().sched;}renderEnroll();return;}
   var el = e.target.closest('[data-eact]');
   if (!el) return;
   var act = el.getAttribute('data-eact');

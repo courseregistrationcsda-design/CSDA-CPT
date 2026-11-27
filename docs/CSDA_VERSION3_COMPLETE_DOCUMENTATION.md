@@ -5,7 +5,7 @@
 **Organization:** CORDILLERA SCHOOL OF DIGITAL ARTS, INC.  
 **Working edition:** 2026 pre-release documentation  
 **Implemented scope:** Version 3 Stages 1–9 plus TESDA pathways, reservation follow-up, Guest Course Explorer, and creative 77-card catalogue  
-**Release status:** Stage 10 is intentionally on hold. General grading, completed-hours eligibility, GPA, final general TOR, credential re-enablement, final migration certification, and the `3.0.0` release package remain pre-deployment work.
+**Release status:** Grading controller 1.0 is approved and active. Credential re-enablement, final migration certification, and the `3.0.0` release package remain pre-deployment work.
 
 ---
 
@@ -20,7 +20,7 @@ The browser profile is the active data store. Saving in the app does not transmi
 1. **Source records are authoritative.** Correct the enrollment, payment, schedule, academic, payroll, or audit source instead of editing exported PDFs.
 2. **Evidence precedes approval.** A note, promise, screenshot, or verbal assurance never substitutes for required evidence.
 3. **History is preserved.** Revisions, reissues, reversals, status realignments, and superseded documents remain attributable.
-4. **No invented academics.** General grades, completed hours, GPA, and final general TOR remain pending until the approved grading controller exists.
+4. **No invented academics.** Every rating, result and average comes from the approved grading controller. An unscored outcome stays unscored; nothing is inferred, and CSDA issues no grade-point average.
 5. **Local-first requires disciplined backup.** Device loss, browser clearing, profile removal, or storage corruption can remove the working session.
 
 ---
@@ -37,7 +37,7 @@ Guest mode hides Admin, enrollment, payment entry, facility-rental operations, l
 
 ### Admin mode
 
-Admin mode opens the institutional toolkit. Credential enforcement is temporarily disabled for development and must be restored during Stage 10. Staff identity attribution still matters: enter and preserve the actual person responsible for each action.
+Admin mode opens the institutional toolkit. Credential enforcement is temporarily disabled for development and must be restored before deployment. Staff identity attribution still matters: enter and preserve the actual person responsible for each action.
 
 ---
 
@@ -84,32 +84,39 @@ Enrollment uses six visible sections: Student, Guardian/Emergency Contact, Cours
 
 ---
 
-## 5. TESDA enrollment pathways
+## 5. TESDA onboarding and applicant pool
 
-The five TESDA courses use exactly one pathway.
+Selecting any of the five TESDA courses opens a dedicated **TESDA Onboarding** interface instead of the standard six-tab enrollment flow. Course, Schedule, Quote, and Payment tabs are not shown.
 
-### Standard Paid
+### Pathway choice
 
-Normal course, trainer, schedule, quote, payment plan, and transaction requirements apply.
+The applicant chooses one pathway before submission:
 
-### Pooling
+- **Scholarship pooling:** joins the applicant pool for eligibility and cohort review. Submission does not guarantee scholarship funding, a schedule, an assessment slot, or placement.
+- **Paid enrollment:** records interest in the paid option but does not create a quote, payment plan, or payment transaction during onboarding.
 
-Pooling creates a complete reserved applicant record while schedule and payment are deferred until cohort placement. Published fees are **not waived**. The course remains identified and locked, agreements remain mandatory, and the generated form explicitly states the deferred condition.
+The selected course remains fixed. Published amount, total training hours, and estimated training days appear only in an informational note and are not presented as a quotation or demand for payment.
 
-### Scholarship
+### Required applicant information and eligibility
 
-Scholarship creates a complete enrollment, waives the full published fee, shows zero payable fees, defers scheduling until placement, and prominently identifies the learner as a TESDA scholarship student.
+TESDA Onboarding collects the applicant’s full name including middle name, date of birth, complete address, email address, contact number, and required emergency contact number. Date of birth determines age. Applicants below 18 are automatically rejected and cannot proceed to review.
 
-### Reservation follow-up
+### TESDA-specific agreements
 
-Admin → Daily Work → TESDA Reservations supports Reserved, Contacted, Follow-up Required, Placed, and Closed states; method/result; next date; cohort; placement; named history; and CSV export. Marking Placed requires a cohort/batch.
+The standard enrollment/payment agreement is replaced by two TESDA declarations: accuracy and processing consent for identity/eligibility information, and acknowledgement that submission does not guarantee funding, schedule, assessment, or cohort placement. Both must be accepted.
+
+### Review, acceptance, and follow-up
+
+Review opens a printable confirmation dialog containing the applicant identity, contact information, selected course, pathway, and informational course totals. After the applicant accepts, the record receives an application reference and enters the TESDA applicant pool. Admin → Daily Work → TESDA Reservations supports Reserved, Contacted, Follow-up Required, Placed, and Closed states; method/result; next date; cohort; placement; named history; and CSV export. Paid-pathway applications remain in this pool until enrollment action or documented closure. Marking Placed requires a cohort/batch.
 
 ### TESDA scenarios
 
+- **Applicant is below 18:** reject automatically; do not collect a guardian consent as a workaround.
+- **Applicant has no middle name in the entered full name:** return the form for completion before review.
 - **Applicant has no cohort:** retain Reserved or Follow-up Required; do not invent dates or trainer.
-- **Pooling applicant asks whether tuition is free:** explain that fees are deferred, not waived.
-- **Scholarship applicant asks for payment plan:** no payment plan is required while scholarship status applies.
-- **Pathway change:** reopen the source enrollment, document the authorized correction, and regenerate affected documents.
+- **Pooling applicant asks whether tuition is free:** explain that application pooling is not a scholarship award and does not guarantee funding.
+- **Paid applicant wants to pay immediately:** finish onboarding first; payment is handled only after authorized enrollment action, outside the applicant form.
+- **Pathway correction:** update the source application with a documented authorized correction.
 - **No assessment result after completion:** the Executive and Academic views show an assessment backlog; do not infer competency.
 
 ---
@@ -188,17 +195,15 @@ Academic records receive stable student IDs and enrolled-track rows. The Academi
 
 The Definitive Learner Profile consolidates identity, contact, enrollment status, courses, payments, schedule, trainer, academic tracks, TESDA pathway, documents, and operational history.
 
-### Academic limitations
+### Academic rules in force
 
-Until the grading controller is approved:
+- Course ratings are chapter-weighted by the grading controller; the passing line is 75.00%.
+- A course cannot be finalized until at least 80% of its scheduled training hours are completed.
+- The transcript carries an hours-weighted General Weighted Average. No grade-point average is issued, calculated or quoted.
+- A learner transcript stays Provisional until every enrolled course is finalized.
+- No staff member may type a rating, a macro rating or an average; the controller computes them from the assessed outcomes.
 
-- Grade remains Pending.
-- Completed-hours eligibility remains Pending.
-- GPA remains Pending.
-- The general TOR remains Provisional.
-- No staff member may calculate, infer, certify, or manually present a final GPA through this app.
-
-Illustration Assessment uses its approved weighted matrix and may produce its specialized assessment TOR independently of the unfinished general grading controller.
+Illustration Assessment keeps its own approved weighted matrix and may still produce its specialized assessment TOR alongside the general controller.
 
 ---
 
@@ -234,7 +239,7 @@ Executive Intelligence supports exact custom dates, month, quarter, calendar yea
 
 Indicators include gross value, discounts, net value, approved collections, outstanding aging, refund exposure, payroll liability/released/remaining, completion, TESDA outcomes, course demand, trainer workload, seat utilization, dropout/cancellation reasons, assessment backlog, and management highlights.
 
-Dedicated Executive, Finance, Academic, and Operations PDF/CSV outputs are available. Reports never estimate grades or GPA.
+Dedicated Executive, Finance, Academic, and Operations PDF/CSV outputs are available. Reports carry only controller-computed ratings and weighted averages; they never estimate a grade.
 
 ---
 
@@ -249,7 +254,7 @@ Each issue receives a unique verification identity, revision, source fingerprint
 - **Typographical error:** correct the source, enter reissue reason, issue next revision.
 - **Old document after material change:** treat as stale/superseded; do not distribute.
 - **Certificate requested before clearance:** eligibility blocks issuance.
-- **Final general TOR requested:** explain that it remains unavailable pending grading controller.
+- **Final general TOR requested:** issue it once every enrolled course is finalized; until then only the provisional transcript may be released.
 - **Verification identity mismatch:** stop distribution and compare the register/source.
 
 ---
@@ -304,7 +309,7 @@ Access only records required for assigned duties. Do not copy learner, guardian,
 | Seat override no longer works | Schedule changed; perform a new conflict review. |
 | TESDA Pooling shows no schedule | Expected until cohort placement. |
 | Scholarship shows fees | Recheck pathway and regenerate the source record/document. |
-| GPA requested | State that the grading controller is pending; do not estimate. |
+| GPA requested | Explain that CSDA records an hours-weighted General Weighted Average, not a GPA, and print the transcript. |
 | Backup import fails integrity | Stop; retain the original ZIP and password and investigate the reported missing/hash-failed file. |
 | Browser cannot show PDF | Download it and open it in an approved PDF reader. |
 | Offline mode | Core app and packaged documentation remain available; external references do not. |
@@ -349,14 +354,50 @@ Access only records required for assigned duties. Do not copy learner, guardian,
 
 ---
 
-## 18. Pre-deployment hold / Stage 10
+## 18. Grading controller 1.0
 
-Stage 10 must be completed together with remaining pre-deployment dependencies:
+Approved 2026-10-28. The controller in `modules/grading-controller.js` is the only
+authority for ratings, results and averages; the workspace and every printed
+transcript read from it.
 
-- Final grading controller
-- Completed-hours eligibility rules
-- GPA computation and certification rules
-- Final general TOR activation
+**Rating.** Each course carries a universal TOR: metadata, chapters, and assessed
+outcomes with a score out of a maximum. A chapter contributes
+`(points earned / points possible) x its declared weight`. Declared weights must
+total 100%. A chapter whose points do not match its own weight is flagged to the
+assessor; weights that do not total 100% block finalization.
+
+**Result.** The passing line is 75.00%. TESDA tracks print COMPETENT /
+NOT YET COMPETENT. Foundation, hero, masterclass and every other track print
+PASSED / FAILED.
+
+**Bands.** 95+ OUTSTANDING, 90+ VERY SATISFACTORY, 80+ SATISFACTORY, 75+ FAIR,
+below NEEDS IMPROVEMENT.
+
+**Macro ratings.** Skill and output, performance and knowledge are derived from the
+scores and cannot be typed. A chapter may be tagged to one domain; untagged
+assessments derive all three from the overall rating.
+
+**Completed hours.** A learner must have completed at least 80% of a course's
+scheduled training hours before that course can be finalized.
+
+**Average.** The transcript carries an hours-weighted General Weighted Average of
+finalized course ratings. CSDA does not issue a grade-point average.
+
+**Finalization.** Finalizing requires every outcome scored, weights at 100%, an
+assessment date, a named assessor and hours eligibility. Finalizing and reopening
+are recorded by name in the assessment history and the audit log. A learner
+transcript prints as provisional until every enrolled course is finalized.
+
+**Storage.** Assessments live at `record.academic.universal_tors[]`, one entry per
+enrolled course in the approved schema shape, linked by `course_id`. Finalized
+values are mirrored onto `record.academic.enrolled_tracks[]`.
+
+---
+
+## 19. Pre-deployment hold
+
+Remaining pre-deployment dependencies:
+
 - Full migration and Replace/Merge backup testing
 - Print and document-verification testing
 - PWA/offline audit
