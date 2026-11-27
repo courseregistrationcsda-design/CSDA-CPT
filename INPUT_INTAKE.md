@@ -1,4 +1,4 @@
-# New Input Intake — Version 2.x
+# New Input Intake — Version 3.x
 
 Use this file as the staging point for future requests. Keep each request small enough to implement and verify independently.
 
@@ -51,4 +51,4 @@ List any wording, workflow, or policy choice that must be confirmed before imple
 
 ## Queue
 
-No pending inputs. Version 2.0.0 is the current clean baseline.
+No pending inputs. Version 3.0.0 is the current baseline; Administrator credential enforcement is still intentionally disabled and must be restored before deployment.

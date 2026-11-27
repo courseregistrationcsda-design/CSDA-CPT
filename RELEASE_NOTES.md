@@ -1,7 +1,16 @@
-# CSDA Pricing Toolkit 2.0.0
+# CSDA Pricing Toolkit 3.0.0
+
+**Version:** 3.0.0 (release candidate)  
+**Status:** Feature complete and release-prepared. **Not deployable yet** — Administrator credential enforcement is still disabled (`ADMIN_CREDENTIALS_DISABLED` in `index.html`) and must be restored, and the real-device verification pass (browser smoke, print, offline/PWA, backup migration) is outstanding.
+
+Version 3.0.0 adds the TESDA pathways and applicant pool, the Guest Course Explorer, the 77-course catalogue with the Apple-style interface overhaul, and the approved grading controller 1.0. Section-by-section notes for this cycle are appended at the end of this file, newest last.
+
+---
+
+## 2.0.0 baseline
 
 **Release date:** 2026-10-08  
-**Status:** Stabilized baseline for the next input cycle
+**Status:** Superseded by 3.0.0
 
 ## Release scope
 
@@ -200,3 +209,140 @@ Pre-2.0 implementation and phase reports are preserved under:
 - Added a consistent vertical rhythm between sequential Admin notices, warnings, cards, forms, and bordered sections.
 - Inline zero-margin notices can no longer collapse into the next panel.
 - Added safe scroll spacing for Admin alerts, notes, analytics panels, and major content cards.
+
+## Five-student finance simulation
+- Added five fictional, reusable demo enrollments spanning foundational, HERO, and weekend offerings; adult and minor onboarding; solo and multi-course paths; and multiple trainers.
+- Covered approved and pending payments, installment balances, completion, certification, dropping, seat release, overpayment, refund blocking, and preserved financial history.
+- Added a same-origin demo loader/remover and linked HTML, PDF, CSV, and JSON artifacts from Reports & Analytics.
+- Kept general grades, completed hours, and GPA pending the unfinished grading controller.
+
+## TESDA onboarding redesign
+- Replaced the standard quote/course/schedule/payment tab flow with a dedicated TESDA Onboarding interface whenever a TESDA course is selected.
+- Added upfront Scholarship Pooling or Paid Enrollment selection; the paid pathway records interest without collecting payment.
+- Added mandatory full name with middle name, date of birth, address, email, contact number, and emergency contact number.
+- Added automatic under-18 rejection, TESDA-specific agreements, printable review, applicant acceptance, and applicant-pool filing.
+- Course amount, hours, and training days are informational only and are not presented as a quote.
+- Expanded TESDA applicant follow-up to include both pooling and paid-pathway applications.
+
+## Direct TESDA onboarding entry
+- TESDA course cards now replace pricing with a TESDA label and use a single “Proceed to TESDA Onboarding” action.
+- TESDA courses cannot open the Quote & Payment modal or be added to another course quote.
+- Direct quote calls for a TESDA course are defensively redirected into TESDA Onboarding.
+- Guest mode continues to allow course exploration but hides the enrollment action.
+
+## Adaptive Apple-style interface system
+- Added a complete interface specification covering motion, materials, typography, spacing, touch ergonomics, edge states, and restraint rules.
+- Added immediate pointer-down feedback and interruptible release behavior to controls outside course cards and the Course Editor.
+- Added 44 × 44 minimum targets, adaptive translucent materials with opaque accessibility fallbacks, grouped segmented controls, and mobile sheet geometry.
+- Preserved the approved zero-bounce course-card behavior and opacity-only Course Editor entry while allowing restrained spring response for other controls and sheets.
+
+## General Administrative Guidelines — structured reading layout
+- Replaced the stacked guideline panels with a single ordered page: hero, numbered table of contents, and five labelled sections.
+- Added a Contents card with jump navigation (`data-guidejump`) that scrolls to Documentation files, Help search, Chapter directory, Full manual, and Pre-deployment status; honours Reduced Motion.
+- Documentation downloads are now three equal cards instead of a dense button row.
+- Guide Search no longer dumps five expanded topics on load. It shows suggestion chips, and results are collapsed accordions opened on demand.
+- All eight chapters now use one consistent numbered grid instead of two different card styles.
+- Embedded manual sits in a bordered frame with its own "Open in new tab" action.
+- Stage 10 hold is restated as a labelled status section with an itemised list.
+
+## Control state system
+- Added one shared state model for every interactive control: rest, hover, focus-visible, pressed, selected (current) and disabled.
+- Admin sidebar: the current page now uses a brand-tinted fill, a matching border, a 3 px left accent rail and heavier weight instead of a flat dark block; hover shows a short rail preview.
+- The sidebar group containing the current page is tinted and its label turns brand-coloured, so the section is identifiable without reading every item.
+- Tab and segmented rows share the same selected treatment as the sidebar.
+- Guidelines table of contents marks the last jumped section as current and briefly rings the target section.
+- Buttons gained consistent focus rings, pressed feedback, an `aria-pressed` selected state and a clear disabled state.
+- Added prefers-contrast and Reduced Motion fallbacks; light and dark selected text keep WCAG AA contrast.
+
+## V3.5.0 premium course-card recreation
+- Course cards moved from square full-bleed tiles to a portrait (3:4.2) shell with a solid perimeter, 30 px squircle corners and layered ambient shadows.
+- Top plate holds the artwork inside its own 22 px squircle; the bottom block is an opaque typography panel.
+- Added a matte taupe category capsule at the top left of the plate and a solid black circular action node at the top right.
+- Title is left-aligned bold charcoal with the course code right-aligned in slate; hours/sessions and price sit on a second meta line.
+- Call to action is a full-width charcoal gradient pill; existing labels were kept, so regular cards still read "Learn More" and TESDA keeps "Proceed to TESDA Onboarding".
+- Shell adapts to the dark theme (deep slate shell, light call-to-action) instead of forcing stark white.
+- Motion constraints unchanged: no card spring, no 3D flip, approved zero-bounce opening retained; Reduced Motion disables the remaining hover transitions.
+
+## Course-card geometry lock and label fixes
+- Locked the approved card geometry behind named tokens (`--pc-ratio:3/4.2`, `--pc-radius:30px`, `--pc-plate-radius:22px`, `--pc-pad:11px`) with a do-not-change note. Card size is unchanged.
+- Category capsule now shows the short segment of the category name (for example "Foundation" rather than a truncated "Regular Cours…"), with the full name on hover and an ellipsis only as a last resort.
+- Hours and sessions no longer wrap onto a second line with a leading separator; the meta row stays on one line and the price never shrinks.
+
+## V3.6 compact artwork-free course wall
+- Removed all generated and uploaded artwork from the course cards; the front face now starts from a blank slate.
+- Cards are compact and auto-fill at a 216 px minimum column (160 px on small screens), so the full 77-course catalogue reads as a dense wall instead of a tall gallery.
+- New structure, modelled on the supplied ticket layout: category + course code label row, course title, a two-stop dashed metric rule for hours and sessions, three fact cells (investment, per hour, lessons) and the charcoal call-to-action pill.
+- TESDA cards show "TESDA" under Program with no hourly rate, preserving the no-quote rule.
+- The artwork systems remain intact for the expanded course view and Admin tools; only the card face changed.
+- Card height is now content-driven, with locked tokens `--pc-min`, `--pc-radius` and `--pc-pad`.
+
+## Square course tiles and Inter/Roboto pairing
+- Course cards are square again (1:1) and capped at 276 px, so a card can never stretch across a row even if a layout falls back to a single column.
+- Removed the dead full-bleed artwork stylesheet that was still forcing white figures on the artwork-free card, which made the price invisible.
+- Deleted the conflicting legacy column rules; the grid now auto-fills 224 px square tiles with a 16 px gutter and 14 px interior padding, so tiles breathe instead of looking stacked.
+- Card body distributes its rows evenly, and long course names clamp to three lines instead of pushing the layout.
+- Type pairing: Inter carries course names and the call to action; Roboto carries category, course code, hours, sessions and all figures, with tabular numerals.
+
+## V3.7 course track array
+- Each category container is now an explicit grid shell (`pcards course-group-grid`): `repeat(auto-fill, minmax(280px, 1fr))`, 20 px gutters, `align-items:stretch`, full width, 16 px top margin.
+- Added hard column steps on top of auto-fill so the array can never collapse to a single stretched column: 4 columns above 1200 px, 3 from 1025-1200 px, 2 from 768-1024 px, 2 from 640-767 px, and 1 centred column below 640 px.
+- Card shells are uniform: flex column, `justify-content:space-between`, `height:100%`, 16 px radius, 16 px padding, 1 px palette border and a 0 1px 3px shadow, so every Learn More action sits flush at the base of its track.
+- Metrics moved into a `card-metric-block` micro-grid: two equal columns, 12 px gaps, dashed divider above, with Hours, Sessions, Lessons and Per hour paired and Investment spanning the full width as the emphasised figure.
+- Colours now derive entirely from the application palette (`--card`, `--line`, `--line2`, `--txt`, `--ter`, `--acc`), so light and dark themes both hold AA; the call to action uses the app accent and the investment figure lightens in dark mode.
+
+## Course grid root-cause fix
+- Found and fixed the real defect behind the uneven catalogue: the card template closed one `</div>` too many, which ended the category grid after the first card. Every later card was emitted as a sibling of the grid, so it sized itself to its own content and inherited no gutter.
+- The front face now closes only itself; the rendered feed is balanced and every card is a direct child of its grid, so widths, heights and the 20 px gutters are identical.
+- Added two structural regression checks that render the real feed template, verify the markup is perfectly balanced, and assert that every card is a direct child of its category grid.
+- Removed the desktop width cap so cards fill their track evenly; the cap now applies only to the single-column view below 640 px.
+
+## Frosted artwork, visible button states, anchored popups
+- Uploaded course artwork now renders on the card face as a heavily blurred frosted backdrop (26 px blur, 1.3x scale, 60% opacity) behind a palette-tinted glass veil with its own backdrop blur, so text keeps full contrast. No sharp cover art is drawn.
+- Reduced Transparency replaces the glass with an opaque surface.
+- Fixed the detail popup drifting with the page: the card carried a `filter`, and a filtered ancestor becomes the containing block for `position:fixed`, which anchored the panel to the card. Depth is now carried by `box-shadow` on the shell, and filters are explicitly cleared while a card is open, so the popup stays centred in the window during scrolling.
+- The card call to action now has clearly visible hover and pressed states: a lighter accent gradient with an accent-tinted glow on hover, and a darker, flattened state on press.
+- Cards also respond on hover with an accent-tinted border and a deeper shadow.
+
+## Glass backdrop no longer changes card size
+- Fixed the artwork layer being laid out in flow: an older rule, `.pc .pcfront>*{position:relative}`, outranked `.pcglass{position:absolute}`, so the blurred image rendered as a block and stretched the card taller.
+- That legacy rule now excludes the glass layer, and the glass rules are qualified so nothing earlier can outrank them.
+- The frosted artwork is fully out of flow, pinned to the card bounds, and cards keep exactly the same size whether or not artwork is applied.
+
+## Detail panel always opens centred
+- Fixed the popup opening off-centre and only snapping to the middle after scrolling. The new card hover rule, `.pc:not(.ghost):hover{transform:translateY(-2px)}`, had equal specificity to the older `.pc.flipped:hover{transform:none}` but appeared later, so it won. The pointer is still over the card at the moment of the click, so the lift transform survived and became the containing block for the `position:fixed` panel, anchoring it to the card; moving the pointer away during scrolling released it.
+- The hover lift is now excluded while a card is open or closing, and the open state hard-clears every property that can create a containing block: transform, filter, backdrop-filter, will-change, perspective, contain and transitions.
+- Detail panels now appear centred in the window immediately, from any scroll position and any card in the grid.
+
+## Course editor ordering
+- Removed the artwork explainer paragraph from the Course Editor; the section heading is enough.
+- Moved the square artwork editor to the bottom of the editor, after course details, curriculum intelligence and modules, so the form opens on the course facts instead of the image stage.
+
+## TESDA review: centred panel and clean print
+- Fixed the TESDA confirmation panel opening off screen. The enrollment modal carries a transform, and the Apple interface layer adds a backdrop filter to every modal; both make the modal the containing block for the `position:fixed` detail veil, so the panel centred itself inside the modal instead of the window. Any modal hosting a detail veil or the Course Editor now clears transform, filter, backdrop-filter, will-change, perspective and contain, and the veil itself is pinned to the viewport with `inset:0` and no transform of its own.
+- Print review no longer copies the on-screen panel, which dragged dark theme surfaces, overlapping layers and the close and action buttons onto the sheet.
+- Added `tesdaReviewPrintHTML()`: a composed document with the standard printed header, applicant and application tables, the accepted declaration, the informational-only limits and the report signature block.
+
+## Compact TESDA reservations and collapsible admin navigation
+- TESDA Reservations now lists one compact row per application: status dot, applicant, reference, pathway, programme, reservation date and the next follow-up date. The old card printed every form control for every applicant, so two reservations filled the screen.
+- Opening a row unfolds the follow-up form in place; the form is built only for rows that are opened, so a large applicant pool stays light. Expand all and Collapse all are available, and the filter tabs now carry counts.
+- Reservation dates are taken from the calendar automatically (acceptance stamp, then save stamp, then enrollment date) and are shown read-only with the number of days waiting. Contact dates, placement dates and a seven-day next-follow-up date are stamped on save instead of being typed.
+- Admin sidebar groups are collapsible. The group holding the current page is open by default and manual toggles are remembered for the session; the sidebar scrolls independently and still expands into a horizontal strip on phones.
+
+## Grading controller 1.0
+- The institutional grading controller is approved and active. `modules/grading-controller.js` is the only authority for ratings, results and averages; the workspace and every printed transcript read from it.
+- Course ratings are chapter-weighted: each chapter contributes its points earned divided by its points possible, multiplied by its declared weight. Weights must total 100% before a rating can be finalized, and a chapter whose points do not match its own weight is flagged.
+- Passing line 75.00%. TESDA tracks print COMPETENT / NOT YET COMPETENT; every other track prints PASSED / FAILED. Bands: 95 OUTSTANDING, 90 VERY SATISFACTORY, 80 SATISFACTORY, 75 FAIR, below NEEDS IMPROVEMENT.
+- The three macro ratings are derived from the scores and cannot be typed. A chapter can be tagged to one domain; untagged assessments derive all three from the overall rating.
+- A learner must have completed at least 80% of a course's scheduled training hours before that course can be finalized. Completed hours are recorded per course and drive the eligibility badge.
+- The transcript carries an hours-weighted General Weighted Average. CSDA issues no grade-point average, and every remaining "GPA pending" message has been replaced.
+- New assessment workspace in Academic Command Center: per-course rows with eligibility and status, an editor whose chapters and outcomes are seeded from the approved curriculum, live chapter subtotals, derived macro bands, and a blocker list that states exactly what prevents finalization.
+- Finalizing and reopening a rating is audited by name, with a reason recorded on reopening. An unscored outcome stays unscored and is never treated as zero.
+- Documents: a per-course transcript, and a learner transcript that prints as provisional until every enrolled course is finalized, then as an official Transcript of Records.
+
+## Release preparation for 3.0.0
+- Version metadata moved to `3.0.0` across `package.json`, `manifest.webmanifest`, the `application-version` meta tag, the README and the intake log, with a smoke check that keeps all three in agreement.
+- Added `tools/release-package.js` (`npm run package`, or `npm run release` for smoke + build + package). It writes `release/hosted/CHECKSUMS.sha256` in standard `sha256sum` format and `release/hosted/release-manifest.json` holding the version, state, commit, tree cleanliness, service-worker cache name, file count, total bytes, a single `packageSha256` over the whole package, and any release blockers.
+- The packager refuses to certify a build that still carries a release blocker and exits non-zero: the development credential bypass, a version mismatch between the package, manifest and meta tag, or a missing cache name. `--allow-blockers` records a blocked release candidate for internal review only.
+- Credential enforcement is deliberately still disabled, so the current package reports `release-candidate (blocked)`. Restoring it is the last code change before the release build.
+- Deployment guide gained a packaging and checksum section, an explicit list of outstanding release work, and post-deployment checks for the frosted cards, centred panels, collapsible navigation, automatic reservation dates, the grading controller and clean printing.
+- Regression checklist gained sections M (catalogue cards and detail panels), N (TESDA reservations and admin navigation) and O (grading controller and transcripts), plus a release exit criterion requiring a `deployable` manifest.

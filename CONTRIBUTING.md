@@ -33,4 +33,8 @@ Pricing-policy, consent, retention, and sensitive-data changes require an author
 
 ## Generated files
 
-Do not edit or commit `release/`. It is generated from `index.html` by `npm run build`. Do not edit service-worker cache names manually; use `npm run version-cache` or the full build.
+Edit `app-shell.html` and `modules/*.js` — **never `index.html`**, which `npm run build`
+generates from them and which is the single file that gets deployed. Run `npm run build`
+and commit the regenerated `index.html` alongside your source change; `npm test` fails if
+the two drift apart. Do not edit or commit `release/`; it holds only checksums and the
+manifest. Do not edit service-worker cache names or the precache list manually; `npm run build` regenerates both.

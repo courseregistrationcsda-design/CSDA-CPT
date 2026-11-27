@@ -1,6 +1,6 @@
 {
   "name": "csda-pricing-toolkit",
-  "version": "2.0.0",
+  "version": "3.0.0",
   "private": true,
   "description": "Offline-capable pricing, quotation, enrollment, administration and facility-rental toolkit for CSDA.",
   "engines": {
@@ -11,9 +11,10 @@
     "smoke:browser": "node tools/smoke-test.js --browser",
     "baseline": "node tools/performance-baseline.js",
     "inventory": "node tools/asset-inventory.js",
-    "version-cache": "node tools/version-cache.js",
-    "build:hosted": "node tools/build-hosted.js",
-    "build": "npm run version-cache && npm run inventory && npm run build:hosted",
+    "build": "node tools/build-app.js",
+    "build:check": "node tools/build-app.js --check",
+    "package": "node tools/release-package.js",
+    "release": "npm run build && npm run smoke && npm run package",
     "test": "npm run smoke"
   },
   "devDependencies": {
