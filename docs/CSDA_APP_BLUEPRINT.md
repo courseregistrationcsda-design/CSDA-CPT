@@ -9,8 +9,8 @@
 
 > **Deployment status.** This build is *not* deployable. Administrator credential
 > enforcement is intentionally disabled (`ADMIN_CREDENTIALS_DISABLED = true` in
-> `index.html`). The release packager refuses to certify the build while that is
-> true. See §12.
+> `app-shell.html`, and therefore in the built `index.html`). The release packager
+> refuses to certify the build while that is true. See §12.
 
 ---
 
@@ -71,17 +71,18 @@ It covers the school's full operating cycle:
 
 ### 2.1 Runtime model
 
-- **No framework, no bundler at runtime.** `index.html` holds the shell, all CSS and the core application script; behaviour is split into classic `<script>` modules under `modules/` that share one global scope. Load order in `index.html` is therefore significant.
+- **No framework, no bundler at runtime.** `app-shell.html` holds the shell, all CSS and the core application script; behaviour is split into classic `<script>` modules under `modules/` that share one global scope. Load order in `index.html` is therefore significant.
 - **State** lives in a single global `DB` object plus transient UI state (`E` for the live enrollment, `aTab`, `editId`, filter variables).
 - **Rendering** is string-template based: each view builds an HTML string and assigns it to a container, then handlers are attached by event delegation on `document`. There is no virtual DOM and no reactive binding — a change is followed by an explicit re-render call (`renderFeed()`, `renderAdmin()`, `renderEnroll()`).
 - **Persistence** is `localStorage` under `csda_db`, written through `save()`.
+- **One deployable file.** `npm run build` inlines all 26 modules into a generated `index.html` at the repository root — the only `index.html` in the project and the only file that needs to be published. It is never hand-edited, and `npm test` fails when it is stale against its sources.
 - **Offline** is provided by `sw.js`, a precache service worker whose cache name is content-derived (`csda-toolkit-<hash>`), regenerated on every build so a new deployment always invalidates the old cache.
 
 ### 2.2 Module map
 
 | Module | Lines | Responsibility |
 |---|---:|---|
-| `index.html` | 4,547 | Shell, full stylesheet, core app script, catalogue feed, modals, print area. |
+| `app-shell.html` | 4,547 | **Source shell** — full stylesheet, core app script, catalogue feed, modals, print area. Built into `index.html`. |
 | `modules/data-store.js` | 1,591 | Defaults, catalogue, migrations, persistence, academic schema, student numbering. |
 | `modules/enrollment.js` | 1,880 | Enrollment state, six-section form, validation, TESDA onboarding, quotes, documents. |
 | `modules/admin-interface.js` | 1,456 | Admin navigation, catalogue editor, work queue, policies, configuration, guidelines. |
@@ -113,17 +114,24 @@ Three modules inject CSS at runtime *after* the inline stylesheet — `premium-i
 
 ### 2.3 Build pipeline
 
+**Source is `app-shell.html` + `modules/*.js`. The deployable is a single generated `index.html` at the repository root — never hand-edit it.**
+
 ```
 npm run release
-├── npm run smoke        tools/smoke-test.js        416 static/semantic checks
-├── npm run build
-│   ├── version-cache    derive sw.js cache name from content hashes
-│   ├── inventory        asset inventory report
-│   └── build:hosted     minify + externalise images → release/hosted
-└── npm run package      SHA-256 checksums + release manifest + blocker gate
+├── npm run build        tools/build-app.js
+│      inline all 26 modules into index.html (no external src=)
+│      stamp <meta name="application-build"> = hash of shell + modules + manifest
+│      regenerate sw.js CACHE name and PRECACHE from the real deployed files
+│      fail on orphan modules, missing modules or missing precache targets
+├── npm run smoke        tools/smoke-test.js   460 static/semantic checks
+│      includes build:check — fails if index.html is stale against its sources
+└── npm run package      tools/release-package.js
+       SHA-256 per deployed file + release manifest + blocker gate
 ```
 
-Current output: hosted HTML **1,091,895 → 815,356 bytes**, 6 images externalised, 21 files, 2,623,056 bytes total, cache `csda-toolkit-b0af8d9aa971`.
+Current output: `index.html` **1,168,793 bytes**, 26 modules inlined, build `75b8d78591e5ab55`; **12 deployed files, 1,772,078 bytes**, cache `csda-toolkit-751a0b20476e`.
+
+Deployed set: `index.html`, `sw.js`, `manifest.webmanifest`, `favicon.ico`, `icons/` (6), `guides/` (2). Everything else — shell, modules, `tools/`, `docs/`, `demo/`, `usability/` — is repository-only and excluded by `.vercelignore`. `release/` holds only `CHECKSUMS.sha256` and `release-manifest.json` and is git-ignored.
 
 ---
 
@@ -583,7 +591,7 @@ avoids breaking cards across pages.
 ### 8.4 Adding a feature safely
 
 1. Read the relevant rules in §4 and confirm nothing contradicts them.
-2. Implement in a module; add the `<script>` tag in `index.html` **and** the path in `sw.js` PRECACHE.
+2. Implement in a module; add the `<script src="modules/…">` tag in `app-shell.html`. Do **not** touch `sw.js` — `npm run build` regenerates its cache name and precache list, and refuses to build a module the shell never loads.
 3. Add smoke checks in the same change — one per behavioural guarantee.
 4. `node --check` each edited module, run `npm test`, validate CSS with clean-css if the stylesheet changed.
 5. Exercise new render paths in a Node harness (stub `esc`, `DB`, `document`) and assert valid tag nesting.
@@ -612,10 +620,10 @@ the grading controller's rules and arithmetic, and the release tooling itself.
 
 1. `npm ci --ignore-scripts`
 2. `npm run release` → smoke, build, package.
-3. Confirm `release/hosted/release-manifest.json` reports `"state": "deployable"` with an empty `blockers` array.
-4. Verify delivered files: `cd release/hosted && sha256sum -c CHECKSUMS.sha256`.
+3. Confirm `release/release-manifest.json` reports `"state": "deployable"` with an empty `blockers` array.
+4. Verify delivered files: `sha256sum -c release/CHECKSUMS.sha256` from the project root.
 5. Tag the release against that commit; file `packageSha256` with the deployment record.
-6. Deploy via Vercel (`vercel.json` is authoritative: build `npm run build`, output `release/hosted`, immutable caching for hosted images, revalidation for `index.html`, `standalone.html`, `sw.js`; security headers `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, `Permissions-Policy: camera=(self), microphone=(), geolocation=()`).
+6. Deploy via Vercel (`vercel.json` is authoritative: no build command — the committed `index.html` is served directly, output directory the project root filtered by `.vercelignore`, immutable caching for `icons/`, revalidation for `index.html`, `manifest.webmanifest`, `sw.js`; security headers `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, `Permissions-Policy: camera=(self), microphone=(), geolocation=()`).
 7. Post-deployment: run the validation list in `docs/DEPLOYMENT.md` with synthetic data only.
 8. Rollback by promoting the previous Vercel deployment, then reload once while connected so the service worker activates the older cache.
 
@@ -677,14 +685,14 @@ Puppeteer's development-only tree, which is never shipped.
 | Command | Purpose |
 |---|---|
 | `npm ci --ignore-scripts` | Install from the lockfile |
-| `npm run smoke` | 416 static, syntax, asset and semantic checks |
+| `npm run smoke` | 460 static, syntax, asset and semantic checks (includes build freshness) |
 | `npm run smoke:browser` | Optional Puppeteer interaction and responsive checks |
 | `npm run baseline` | Payload and compression measurements |
 | `npm run inventory` | Embedded-asset inventory |
-| `npm run version-cache` | Derive the service-worker cache name |
-| `npm run build` | Version cache, inventory, hosted build |
+| `npm run build` | Inline every module into the deployable `index.html`; regenerate `sw.js` |
+| `npm run build:check` | Fail if `index.html` is stale against its sources |
 | `npm run package` | SHA-256 checksums, release manifest, blocker gate |
-| `npm run release` | Smoke → build → package |
+| `npm run release` | Build → smoke → package |
 
 ### B. Key function index
 
